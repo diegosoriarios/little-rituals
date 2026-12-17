@@ -10,7 +10,6 @@ import {
   InlineError,
   IntensityPill,
   Screen,
-  Subtitle,
   Title,
 } from '../../src/components/ui';
 import { formatDateValue, isAdultBirthDate } from '../../src/lib/dates';
@@ -23,10 +22,10 @@ import type { IntensityTier } from '../../src/types/domain';
 const intensityOptions: IntensityTier[] = ['funny', 'cute', 'sexy', 'verySexy'];
 
 const pillOffsets = [
-  { transform: [{ translateX: -18 }, { rotate: '-3deg' }] },
-  { transform: [{ translateX: 18 }, { rotate: '2deg' }] },
-  { transform: [{ translateX: -10 }, { rotate: '-2deg' }] },
-  { transform: [{ translateX: 12 }, { rotate: '2deg' }] },
+  { transform: [{ translateX: -24 }, { rotate: '-3deg' }] },
+  { transform: [{ translateX: 26 }, { rotate: '2deg' }] },
+  { transform: [{ translateX: -14 }, { rotate: '-2deg' }] },
+  { transform: [{ translateX: 16 }, { rotate: '2deg' }] },
 ];
 
 export default function ProfileSetupScreen() {
@@ -96,24 +95,33 @@ export default function ProfileSetupScreen() {
   };
 
   return (
-    <Screen canvas="sun">
-      <Badge label="Step 1 of 2" />
-      <Title style={styles.title}>Who&apos;s playing?</Title>
-      <Subtitle>
-        Your name is only shared with your partner. Little Rituals is for adults 18 and over.
-      </Subtitle>
-
-      <Field
-        label="Display name"
-        value={displayName}
-        onChangeText={(value) => setDisplayName(value.slice(0, 80))}
-        autoCapitalize="words"
-        autoComplete="name"
-        placeholder="What your partner calls you"
-        maxLength={80}
-        textContentType="givenName"
-      />
-      <DateField label="Date of birth" value={birthDate} onChange={setBirthDate} />
+    <Screen canvas="sun" contentStyle={styles.screen}>
+      <View style={styles.header}>
+        <Badge label="Step 1 of 2" />
+        <Title style={styles.title}>Who&apos;s playing?</Title>
+        <View style={styles.fieldRow}>
+          <Field
+            hideLabel
+            label="Display name"
+            value={displayName}
+            onChangeText={(value) => setDisplayName(value.slice(0, 80))}
+            autoCapitalize="words"
+            autoComplete="name"
+            placeholder="Name"
+            maxLength={80}
+            textContentType="givenName"
+            containerStyle={styles.halfField}
+          />
+          <DateField
+            hideLabel
+            label="Date of birth"
+            value={birthDate}
+            onChange={setBirthDate}
+            placeholder="YYYY-MM-DD"
+            containerStyle={styles.halfField}
+          />
+        </View>
+      </View>
 
       <View style={styles.intensityBlock}>
         <Text style={styles.intensityLabel}>Pick your max spice ceiling:</Text>
@@ -129,49 +137,69 @@ export default function ProfileSetupScreen() {
           ))}
         </View>
         <Text style={styles.intensityHint}>
-          Dares never go above the lower partner&apos;s ceiling. You can change this later.
+          Dares never go above the lower partner&apos;s ceiling.
         </Text>
       </View>
 
-      <InlineError message={error} />
-      <Button label="Continue to pairing →" onPress={() => void handleSubmit()} loading={busy} />
+      <View style={styles.footer}>
+        <InlineError message={error} />
+        <Button label="Continue to pairing →" onPress={() => void handleSubmit()} loading={busy} />
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: signingOut, busy: signingOut }}
-        disabled={signingOut}
-        onPress={() => void handleSignOut()}
-        style={styles.signOutButton}
-      >
-        {signingOut ? (
-          <ActivityIndicator color={colors.ink} />
-        ) : (
-          <Text style={styles.signOutText}>Sign out</Text>
-        )}
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+          disabled={signingOut}
+          onPress={() => void handleSignOut()}
+          style={styles.signOutButton}
+        >
+          {signingOut ? (
+            <ActivityIndicator color={colors.ink} />
+          ) : (
+            <Text style={styles.signOutText}>Sign out</Text>
+          )}
+        </Pressable>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    justifyContent: 'space-between',
+  },
+  header: {
+    marginTop: spacing.sm,
+  },
   title: {
-    fontSize: 32,
+    fontSize: 34,
+    lineHeight: 36,
+    marginBottom: spacing.md,
+  },
+  fieldRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  halfField: {
+    flex: 1,
+    marginBottom: 0,
+    minWidth: 0,
   },
   intensityBlock: {
     alignItems: 'center',
-    marginBottom: spacing.lg,
-    marginTop: spacing.xs,
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.lg,
   },
   intensityLabel: {
     alignSelf: 'flex-start',
     color: colors.ink,
     fontFamily: fonts.bodyExtra,
     fontSize: 13,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   intensityList: {
     alignItems: 'center',
-    gap: 6,
+    gap: 12,
     marginBottom: spacing.md,
     width: '100%',
   },
@@ -181,15 +209,17 @@ const styles = StyleSheet.create({
   intensityHint: {
     color: colors.ink,
     fontFamily: fonts.bodyBold,
-    fontSize: 12,
-    lineHeight: 17,
-    opacity: 0.85,
+    fontSize: 13,
+    lineHeight: 18,
     textAlign: 'center',
+  },
+  footer: {
+    paddingTop: spacing.xs,
   },
   signOutButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     minHeight: 44,
   },
   signOutText: {

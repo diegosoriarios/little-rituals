@@ -55,53 +55,82 @@ export default function SignInScreen() {
   };
 
   return (
-    <Screen canvas="coral">
-      <FannedCards />
+    <Screen canvas="coral" contentStyle={styles.screen}>
+      <View style={styles.top}>
+        <FannedCards />
+      </View>
 
-      <Badge label="Little Rituals" />
-      <Title style={styles.title}>A small dare, just for two.</Title>
-      <Subtitle>Private by default. Consent first. Built for two.</Subtitle>
+      <View style={styles.form}>
+        <Badge label="Little Rituals" style={styles.badge} />
+        <Title style={styles.title}>A small dare,{'\n'}just for two.</Title>
+        <Subtitle style={styles.subtitle}>Private by default. Consent first. Built for two.</Subtitle>
 
-      <Field
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        autoComplete="email"
-        autoCorrect={false}
-        keyboardType="email-address"
-        placeholder="you@example.com"
-        textContentType="emailAddress"
-      />
-      <Field
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        autoCapitalize="none"
-        autoComplete="current-password"
-        placeholder="Your password"
-        secureTextEntry
-        textContentType="password"
-      />
+        <Field
+          hideLabel
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoComplete="email"
+          autoCorrect={false}
+          keyboardType="email-address"
+          placeholder="you@example.com"
+          textContentType="emailAddress"
+          containerStyle={styles.field}
+        />
+        <Field
+          hideLabel
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          autoCapitalize="none"
+          autoComplete="current-password"
+          placeholder="Your password"
+          secureTextEntry
+          textContentType="password"
+          containerStyle={styles.field}
+        />
 
-      <InlineError message={error} />
-      <Button label="Sign in & play →" onPress={() => void handleSubmit()} loading={busy} />
+        <InlineError message={error} />
+        <Button label="Sign in & play →" onPress={() => void handleSubmit()} loading={busy} />
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>
-          New here?{' '}
-          <Link href="/sign-up" style={styles.link}>
-            Create an account
-          </Link>
-        </Text>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            New here?{' '}
+            <Link href="/sign-up" style={styles.link}>
+              Create an account
+            </Link>
+          </Text>
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    justifyContent: 'space-between',
+  },
+  top: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+  },
+  form: {
+    paddingBottom: spacing.xs,
+  },
+  badge: {
+    marginBottom: spacing.sm,
+  },
   title: {
-    fontSize: 32,
+    fontSize: 34,
+    lineHeight: 35,
+  },
+  subtitle: {
+    marginBottom: spacing.md,
+  },
+  field: {
+    marginBottom: 12,
   },
   footer: {
     alignItems: 'center',

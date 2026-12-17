@@ -67,54 +67,83 @@ export default function SignUpScreen() {
   };
 
   return (
-    <Screen canvas="coral">
-      <FannedCards />
+    <Screen canvas="coral" contentStyle={styles.screen}>
+      <View style={styles.top}>
+        <FannedCards />
+      </View>
 
-      <Badge label="Little Rituals" />
-      <Title style={styles.title}>Make room for a small ritual.</Title>
-      <Subtitle>Private by default. Consent first. Built for two.</Subtitle>
+      <View style={styles.form}>
+        <Badge label="Little Rituals" style={styles.badge} />
+        <Title style={styles.title}>Make room for a{'\n'}small ritual.</Title>
+        <Subtitle style={styles.subtitle}>Private by default. Consent first. Built for two.</Subtitle>
 
-      <Field
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        autoComplete="email"
-        autoCorrect={false}
-        keyboardType="email-address"
-        placeholder="you@example.com"
-        textContentType="emailAddress"
-      />
-      <Field
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        autoCapitalize="none"
-        autoComplete="new-password"
-        placeholder="At least 8 characters"
-        secureTextEntry
-        textContentType="newPassword"
-      />
+        <Field
+          hideLabel
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoComplete="email"
+          autoCorrect={false}
+          keyboardType="email-address"
+          placeholder="you@example.com"
+          textContentType="emailAddress"
+          containerStyle={styles.field}
+        />
+        <Field
+          hideLabel
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          autoCapitalize="none"
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          secureTextEntry
+          textContentType="newPassword"
+          containerStyle={styles.field}
+        />
 
-      <InlineError message={error} />
-      <Banner message={notice} tone="success" />
-      <Button label="Create account →" onPress={() => void handleSubmit()} loading={busy} />
+        <InlineError message={error} />
+        <Banner message={notice} tone="success" />
+        <Button label="Create account →" onPress={() => void handleSubmit()} loading={busy} />
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>
-          Already have an account?{' '}
-          <Link href="/sign-in" style={styles.link}>
-            Sign in
-          </Link>
-        </Text>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            Already have an account?{' '}
+            <Link href="/sign-in" style={styles.link}>
+              Sign in
+            </Link>
+          </Text>
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    justifyContent: 'space-between',
+  },
+  top: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+  },
+  form: {
+    paddingBottom: spacing.xs,
+  },
+  badge: {
+    marginBottom: spacing.sm,
+  },
   title: {
-    fontSize: 32,
+    fontSize: 34,
+    lineHeight: 35,
+  },
+  subtitle: {
+    marginBottom: spacing.md,
+  },
+  field: {
+    marginBottom: 12,
   },
   footer: {
     alignItems: 'center',

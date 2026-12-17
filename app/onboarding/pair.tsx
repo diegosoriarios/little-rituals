@@ -181,137 +181,171 @@ export default function PairSetupScreen() {
   const busy = busyAction !== null;
 
   return (
-    <Screen canvas="sky">
-      <Badge label="Step 2 of 2" background={colors.canvas.sun} />
-      <Title style={styles.title}>Link your decks.</Title>
-      <Subtitle>Sitting together? Scan the QR or share your 8-character code.</Subtitle>
+    <Screen canvas="sky" contentStyle={styles.screen}>
+      <View style={styles.header}>
+        <Badge label="Step 2 of 2" background={colors.canvas.sun} style={styles.badge} />
+        <Title style={styles.title}>Link your decks.</Title>
+        <Subtitle style={styles.subtitle}>
+          Sitting together? Scan the QR or share your 8-character code.
+        </Subtitle>
+      </View>
 
-      <SegmentedControl
-        disabled={busy}
-        onChange={setMode}
-        options={modeOptions}
-        value={mode}
-      />
+      <View style={styles.body}>
+        <SegmentedControl
+          disabled={busy}
+          onChange={setMode}
+          options={modeOptions}
+          value={mode}
+        />
 
-      <InlineError message={error} />
+        <InlineError message={error} />
 
-      {mode === 'invite' ? (
-        <Card contentStyle={styles.inviteCard}>
-          {invite ? (
-            <>
-              <View
-                accessible
-                accessibilityLabel={`QR code to join with code ${invite.code}`}
-                style={styles.qrFrame}
-              >
-                <QRCode
-                  key={invite.code}
-                  backgroundColor={colors.cream}
-                  color={colors.ink}
-                  quietZone={8}
-                  size={190}
-                  value={inviteLink}
+        {mode === 'invite' ? (
+          <Card contentStyle={styles.inviteCard}>
+            {invite ? (
+              <>
+                <View
+                  accessible
+                  accessibilityLabel={`QR code to join with code ${invite.code}`}
+                  style={styles.qrFrame}
+                >
+                  <QRCode
+                    key={invite.code}
+                    backgroundColor={colors.cream}
+                    color={colors.ink}
+                    quietZone={0}
+                    size={120}
+                    value={inviteLink}
+                  />
+                </View>
+                <Text style={styles.expiry}>{expiryLabel(invite.expires_at)}</Text>
+                <Text style={styles.code}>{invite.code}</Text>
+                <Button
+                  label="Share invite link"
+                  onPress={() => void handleShare()}
+                  disabled={busy}
+                  style={styles.fullWidth}
+                  tone="coral"
                 />
-              </View>
-              <Text style={styles.expiry}>{expiryLabel(invite.expires_at)}</Text>
-              <Text style={styles.code}>{invite.code}</Text>
-              <Text style={styles.inviteHint}>
-                Let your partner scan this with their phone camera, or share the code or link.
-                Generating another code cancels this one.
-              </Text>
-              <Button
-                label="Share invite link"
-                onPress={() => void handleShare()}
-                disabled={busy}
-                style={styles.fullWidth}
-                tone="coral"
-              />
-              <Button
-                label="Generate a new code"
-                onPress={() => void handleGenerate()}
-                loading={busyAction === 'generate'}
-                disabled={busy}
-                style={styles.fullWidth}
-                tone="secondary"
-              />
-            </>
-          ) : (
-            <>
-              <Text style={styles.emptyTitle}>No code yet</Text>
-              <Text style={styles.inviteHint}>
-                Create a one-time code and QR link to send to your partner. It works once and
-                expires in 24 hours.
-              </Text>
-              <Button
-                label="Create pairing code"
-                onPress={() => void handleGenerate()}
-                loading={busyAction === 'generate'}
-                disabled={busy && busyAction !== 'generate'}
-                style={styles.fullWidth}
-              />
-            </>
-          )}
-        </Card>
-      ) : (
-        <Card>
-          <Text style={styles.cardTitle}>Join your partner</Text>
-          <Text style={styles.inviteHint}>
-            Already have a code? Enter the 8 characters your partner sent you.
-          </Text>
-          <Field
-            label="Partner's code"
-            value={enteredCode}
-            onChangeText={(value) => setEnteredCode(sanitizeInviteCode(value))}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={8}
-            placeholder="8-character code"
-          />
-          <Button
-            label="Join couple"
-            onPress={() => void handleJoin()}
-            loading={busyAction === 'join'}
-            disabled={busy && busyAction !== 'join'}
-          />
-        </Card>
-      )}
-
-      <Button
-        label="Continue without a partner"
-        tone="secondary"
-        onPress={() => void handleContinueWithoutPartner()}
-        loading={busyAction === 'skip'}
-        disabled={busy && busyAction !== 'skip'}
-      />
-      <Text style={styles.skipHint}>
-        You can browse and set your own consent and no-list first. Pair later from home or
-        Together.
-      </Text>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: busyAction === 'signout', busy: busyAction === 'signout' }}
-        disabled={busyAction === 'signout'}
-        onPress={() => void handleSignOut()}
-        style={styles.signOutButton}
-      >
-        {busyAction === 'signout' ? (
-          <ActivityIndicator color={colors.ink} />
+              </>
+            ) : (
+              <>
+                <Text style={styles.emptyTitle}>No code yet</Text>
+                <Text style={styles.inviteHint}>
+                  Create a one-time code or QR link. It works once and expires in 24 hours.
+                </Text>
+                <Button
+                  label="Create pairing code"
+                  onPress={() => void handleGenerate()}
+                  loading={busyAction === 'generate'}
+                  disabled={busy && busyAction !== 'generate'}
+                  style={styles.fullWidth}
+                />
+              </>
+            )}
+          </Card>
         ) : (
-          <Text style={styles.signOutText}>Sign out</Text>
+          <Card>
+            <Text style={styles.cardTitle}>Join your partner</Text>
+            <Text style={styles.joinHint}>
+              Enter the 8-character code your partner sent you.
+            </Text>
+            <Field
+              hideLabel
+              label="Partner's code"
+              value={enteredCode}
+              onChangeText={(value) => setEnteredCode(sanitizeInviteCode(value))}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={8}
+              placeholder="8-character code"
+            />
+            <Button
+              label="Join couple"
+              onPress={() => void handleJoin()}
+              loading={busyAction === 'join'}
+              disabled={busy && busyAction !== 'join'}
+            />
+          </Card>
         )}
-      </Pressable>
+      </View>
+
+      <View style={styles.footer}>
+        {mode === 'invite' && invite ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy, busy: busyAction === 'generate' }}
+            disabled={busy}
+            onPress={() => void handleGenerate()}
+            style={styles.linkButton}
+          >
+            {busyAction === 'generate' ? (
+              <ActivityIndicator color={colors.ink} />
+            ) : (
+              <Text style={styles.linkText}>Generate a new code</Text>
+            )}
+          </Pressable>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy, busy: busyAction === 'skip' }}
+          disabled={busy}
+          onPress={() => void handleContinueWithoutPartner()}
+          style={styles.linkButton}
+        >
+          {busyAction === 'skip' ? (
+            <ActivityIndicator color={colors.ink} />
+          ) : (
+            <Text style={styles.linkText}>Continue without a partner</Text>
+          )}
+        </Pressable>
+        <Text style={styles.skipHint}>Browse and set boundaries first. Pair later anytime.</Text>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busyAction === 'signout', busy: busyAction === 'signout' }}
+          disabled={busyAction === 'signout'}
+          onPress={() => void handleSignOut()}
+          style={styles.signOutButton}
+        >
+          {busyAction === 'signout' ? (
+            <ActivityIndicator color={colors.ink} />
+          ) : (
+            <Text style={styles.signOutText}>Sign out</Text>
+          )}
+        </Pressable>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    justifyContent: 'space-between',
+  },
+  header: {
+    marginTop: spacing.sm,
+  },
+  badge: {
+    marginBottom: spacing.sm,
+  },
   title: {
-    fontSize: 32,
+    fontSize: 34,
+    lineHeight: 36,
+  },
+  subtitle: {
+    marginBottom: 0,
+  },
+  body: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
   },
   inviteCard: {
     alignItems: 'center',
-    paddingVertical: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
   },
   qrFrame: {
     alignItems: 'center',
@@ -353,6 +387,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     marginBottom: spacing.xs,
   },
+  joinHint: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodySemi,
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: spacing.md,
+  },
   emptyTitle: {
     color: colors.ink,
     fontFamily: fonts.display,
@@ -364,21 +405,34 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     width: '100%',
   },
+  footer: {
+    alignItems: 'center',
+  },
+  linkButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  linkText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
   skipHint: {
     color: colors.ink,
     fontFamily: fonts.bodySemi,
-    fontSize: 12,
-    lineHeight: 17,
-    marginBottom: spacing.md,
-    marginTop: spacing.sm,
-    opacity: 0.85,
+    fontSize: 11,
+    lineHeight: 15,
+    marginBottom: spacing.xs,
+    opacity: 0.8,
     textAlign: 'center',
   },
   signOutButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
     marginTop: spacing.xs,
+    minHeight: 44,
   },
   signOutText: {
     color: colors.ink,

@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { defaultBirthDate, formatDateValue, latestBirthDate } from '../lib/dates';
 import { colors, fonts, lips, radii, spacing } from '../theme';
@@ -16,9 +16,19 @@ interface DateFieldProps {
   label: string;
   value: Date | null;
   onChange: (value: Date | null) => void;
+  hideLabel?: boolean;
+  placeholder?: string;
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
-export function DateField({ label, value, onChange }: DateFieldProps) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  hideLabel = false,
+  placeholder = 'Select date of birth',
+  containerStyle,
+}: DateFieldProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [draft, setDraft] = useState<Date>(defaultBirthDate());
   const maximumDate = latestBirthDate();
@@ -46,8 +56,8 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
   };
 
   return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={[styles.field, containerStyle]}>
+      {!hideLabel ? <Text style={styles.label}>{label}</Text> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={value ? `${label}: ${formatDateValue(value)}` : `${label}: select date`}
@@ -61,7 +71,7 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
             innerStyle={styles.input}
           >
             <Text style={value ? styles.value : styles.placeholder}>
-              {value ? formatDateValue(value) : 'Select date of birth'}
+              {value ? formatDateValue(value) : placeholder}
             </Text>
           </PopSurface>
         )}
@@ -116,7 +126,7 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
 
 const styles = StyleSheet.create({
   field: {
-    marginBottom: spacing.md,
+    marginBottom: 14,
   },
   label: {
     color: colors.ink,
@@ -128,19 +138,19 @@ const styles = StyleSheet.create({
   },
   input: {
     justifyContent: 'center',
-    minHeight: 48,
+    minHeight: 50,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
   value: {
     color: colors.ink,
-    fontFamily: fonts.bodySemi,
-    fontSize: 15,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
   },
   placeholder: {
     color: colors.inkMuted,
-    fontFamily: fonts.bodySemi,
-    fontSize: 15,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
   },
   overlay: {
     backgroundColor: 'rgba(26, 22, 21, 0.45)',

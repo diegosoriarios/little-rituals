@@ -14,6 +14,7 @@ import {
   Subtitle,
   Title,
   intensityBackground,
+  intensityBadgeColors,
   intensityLabel,
 } from '../../src/components/ui';
 import { errorMessage } from '../../src/lib/errors';
@@ -60,8 +61,8 @@ const outcomeMessages: Record<PeriodOutcome, string> = {
 };
 
 const ratingOptions: { value: RatingValue; label: string }[] = [
-  { value: 'loved', label: 'Loved' },
-  { value: 'ok', label: 'OK' },
+  { value: 'loved', label: '♥ Loved' },
+  { value: 'ok', label: '👍 OK' },
   { value: 'notForMe', label: 'Not for me' },
 ];
 
@@ -108,6 +109,19 @@ function statusColor(status: TaskStatus): string {
     return colors.rose;
   }
   return colors.inkMuted;
+}
+
+function statusBadgeColors(status: TaskStatus): { background: string; color: string } {
+  if (status === 'confirmed') {
+    return { background: colors.successSoft, color: colors.success };
+  }
+  if (status === 'expired') {
+    return { background: colors.warningSoft, color: colors.warning };
+  }
+  if (status === 'vetoed') {
+    return { background: colors.dangerSoft, color: colors.danger };
+  }
+  return { background: colors.surface, color: colors.inkMuted };
 }
 
 function latestTaskFor(tasks: TaskRow[], assigneeId: string): TaskRow | undefined {
@@ -321,6 +335,7 @@ export default function HomeScreen() {
 
   const streakLabel =
     couple.status === 'active' ? 'Safe' : couple.status === 'paused' ? 'Paused' : 'Inactive';
+  const streakSecured = couple.status === 'active' && period?.outcome === 'completed';
 
   const renderHud = (canvasName: CanvasName) => (
     <View style={styles.hudRow}>
@@ -329,14 +344,8 @@ export default function HomeScreen() {
         background={canvasName === 'sun' ? colors.canvas.mint : colors.canvas.sun}
       />
       <HudPill
-        label={`🔥 ${couple.streak_count} streak · ${streakLabel}`}
-        background={
-          canvasName === 'sun'
-            ? colors.surface
-            : couple.streak_count > 0
-              ? colors.canvas.mint
-              : colors.surface
-        }
+        label={streakSecured ? '✓ Streak secured' : `🔥 ${couple.streak_count} streak · ${streakLabel}`}
+        background={streakSecured ? colors.canvas.mint : colors.surface}
       />
     </View>
   );
@@ -422,180 +431,229 @@ export default function HomeScreen() {
       : activeTask
         ? taskStatusLabels[activeTask.status]
         : '';
+  const showResolvedCard = activeTask ? isResolved(activeTask.status) : false;
+
+  const flipToOther = otherTask ? (
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={() => {
+        setYouPickOpen(false);
+        setActiveSide((current) => (current === 'me' ? 'partner' : 'me'));
+      }}
+      style={styles.flipButton}
+    >
+      <Text style={styles.flipText}>
+        Flip to{' '}
+        {otherTask.assignee_id === profile.id ? 'your dare' : `${partnerName}'s`} ↻
+      </Text>
+    </Pressable>
+  ) : null;
 
   return (
-    <Screen canvas={canvas} dock>
+    <Screen canvas={canvas} dock contentStyle={styles.screen}>
       {renderHud(canvas)}
       <InlineError message={error} />
 
-      {period?.outcome ? (
-        <Banner
-          message={outcomeMessages[period.outcome]}
-          tone={period.outcome === 'completed' ? 'success' : 'warning'}
-        />
+      {period?.outcome && period.outcome !== 'completed' ? (
+        <Banner message={outcomeMessages[period.outcome]} tone="warning" />
       ) : null}
 
-      {loadingBoard && tasks.length === 0 ? (
-        <Card style={styles.loadingCard}>
-          <View style={styles.loadingRow}>
-            <ActivityIndicator color={colors.ink} />
-            <Text style={styles.loadingText}>Loading this period...</Text>
-          </View>
-        </Card>
-      ) : null}
-
-      {!error && !loadingBoard && tasks.length === 0 ? (
-        <Card style={styles.loadingCard}>
-          <Text style={styles.cardBody}>No rituals are open right now. Check back soon.</Text>
-        </Card>
-      ) : null}
-
-      {activeTask ? (
-        <View style={styles.stack}>
-          {otherTask ? (
-            <Card
-              small
-              style={styles.underCard}
-              contentStyle={styles.underCardContent}
-              tone={canvasForIntensity[otherTask.intensity]}
-            >
-              <View style={styles.underCardRow}>
-                <Text style={styles.underCardLabel}>
-                  Next card ·{' '}
-                  {otherTask.assignee_id === profile.id
-                    ? 'Your dare'
-                    : `For ${partnerName}`}
-                </Text>
-                <Text style={styles.underCardLabel}>
-                  {intensityLabel(otherTask.intensity)}
-                </Text>
-              </View>
-            </Card>
-          ) : null}
-
-          <Card
-            style={[styles.activeCard, otherTask ? styles.activeCardStacked : null]}
-            tilt={1}
-            contentStyle={styles.activeCardContent}
-          >
-            <View style={styles.cardHeader}>
-              <Badge
-                label={activeIsMine ? 'Your dare' : `For ${partnerName}`}
-                background={activeIsMine ? colors.canvas.sun : colors.canvas.sky}
-              />
-              <Badge
-                label={intensityLabel(activeTask.intensity)}
-                background={intensityBackground(activeTask.intensity)}
-              />
+      <View style={styles.centerArea}>
+        {loadingBoard && tasks.length === 0 ? (
+          <Card>
+            <View style={styles.loadingRow}>
+              <ActivityIndicator color={colors.ink} />
+              <Text style={styles.loadingText}>Loading this period...</Text>
             </View>
+          </Card>
+        ) : null}
 
-            <View style={styles.dareRow}>
-              <View
-                style={[
-                  styles.artTile,
-                  { backgroundColor: intensityBackground(activeTask.intensity) },
-                ]}
-              >
-                <Text style={styles.artEmoji}>{emojiForIntensity[activeTask.intensity]}</Text>
-              </View>
-              <Text style={styles.dareText}>{activeTask.text}</Text>
-            </View>
+        {!error && !loadingBoard && tasks.length === 0 ? (
+          <Card>
+            <Text style={styles.cardBody}>No rituals are open right now. Check back soon.</Text>
+          </Card>
+        ) : null}
 
-            <View style={styles.cardFooter}>
-              <Text
-                style={[
-                  styles.footerStatus,
-                  {
-                    color: activeIsPending
-                      ? colors.rose
-                      : statusColor(activeTask.status),
-                  },
-                ]}
+        {activeTask ? (
+          <View style={styles.stack}>
+            {otherTask && !showResolvedCard ? (
+              <Card
+                small
+                style={styles.underCard}
+                contentStyle={styles.underCardContent}
+                tone={canvasForIntensity[otherTask.intensity]}
               >
-                {activeIsPending
-                  ? activeIsMine
-                    ? `● Waiting for ${partnerName}`
-                    : `● Did ${partnerName} complete it?`
-                  : `● ${activeStatusLabel}`}
-              </Text>
-              {otherTask ? (
-                <Pressable
-                  accessibilityRole="button"
-                  hitSlop={8}
-                  onPress={() => {
-                    setYouPickOpen(false);
-                    setActiveSide((current) => (current === 'me' ? 'partner' : 'me'));
-                  }}
-                  style={styles.flipButton}
-                >
-                  <Text style={styles.flipText}>
-                    Flip to{' '}
-                    {otherTask.assignee_id === profile.id
-                      ? 'your dare'
-                      : `${partnerName}'s`}{' '}
-                    ↻
+                <View style={styles.underCardRow}>
+                  <Text style={styles.underCardLabel}>
+                    {otherTask.assignee_id === profile.id ? 'Your dare' : `For ${partnerName}`}
                   </Text>
-                </Pressable>
-              ) : null}
-            </View>
-
-            {activeIsMine && isResolved(activeTask.status) ? (
-              <View style={styles.ratingBox}>
-                <View style={styles.ratingHeader}>
-                  <Text style={styles.ratingLabel}>How did it feel?</Text>
-                  <Text style={styles.ratingPrivate}>Private to you</Text>
+                  <Text style={styles.underCardLabel}>
+                    {intensityLabel(otherTask.intensity)}
+                  </Text>
                 </View>
-                <View style={styles.ratingRow}>
-                  {ratingOptions.map((option) => {
-                    const selected = activeRating === option.value;
-                    return (
+              </Card>
+            ) : null}
+
+            {showResolvedCard ? (
+              <Card
+                style={styles.activeCard}
+                contentStyle={styles.activeCardContent}
+              >
+                <View style={styles.cardHeader}>
+                  <Badge
+                    label={activeIsMine ? 'Your dare' : `For ${partnerName}`}
+                    background={activeIsMine ? colors.canvas.sun : colors.canvas.sky}
+                  />
+                  <Badge
+                    label={
+                      activeTask.status === 'confirmed'
+                        ? '✓ Confirmed'
+                        : activeStatusLabel
+                    }
+                    background={statusBadgeColors(activeTask.status).background}
+                    color={statusBadgeColors(activeTask.status).color}
+                  />
+                </View>
+
+                <Text style={styles.resolvedDareText}>{activeTask.text}</Text>
+
+                {activeIsMine ? (
+                  <View style={styles.ratingBox}>
+                    <View style={styles.ratingHeader}>
+                      <Text style={styles.ratingLabel}>How did it feel?</Text>
+                      <Text style={styles.ratingPrivate}>Private to you</Text>
+                    </View>
+                    <View style={styles.ratingRow}>
+                      {ratingOptions.map((option) => {
+                        const selected = activeRating === option.value;
+                        return (
+                          <Pressable
+                            key={option.value}
+                            accessibilityRole="radio"
+                            accessibilityState={{
+                              selected,
+                              disabled: ratingAction !== null,
+                            }}
+                            disabled={ratingAction !== null}
+                            onPress={() => void handleRateTask(activeTask.id, option.value)}
+                            style={[
+                              styles.ratingChip,
+                              selected && styles.ratingChipSelected,
+                              ratingAction !== null && !selected && styles.ratingChipMuted,
+                            ]}
+                          >
+                            <Text style={styles.ratingChipText}>{option.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <Text style={styles.ratingHint}>
+                      {ratingThis
+                        ? 'Saving your rating...'
+                        : 'Ratings never change points or streaks.'}
+                    </Text>
+                    {activeRating === 'notForMe' ? (
                       <Pressable
-                        key={option.value}
-                        accessibilityRole="radio"
-                        accessibilityState={{
-                          selected,
-                          disabled: ratingAction !== null,
-                        }}
-                        disabled={ratingAction !== null}
-                        onPress={() => void handleRateTask(activeTask.id, option.value)}
-                        style={[
-                          styles.ratingChip,
-                          selected && styles.ratingChipSelected,
-                          ratingAction !== null && !selected && styles.ratingChipMuted,
-                        ]}
+                        accessibilityRole="button"
+                        onPress={() => router.push('/settings')}
+                        style={styles.ratingShortcut}
                       >
-                        <Text style={styles.ratingChipText}>
-                          {selected ? '✓ ' : ''}
-                          {option.label}
+                        <Text style={styles.ratingShortcutText}>
+                          Want to see less like this? Add a no-list entry in Together.
                         </Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
-                <Text style={styles.ratingHint}>
-                  {ratingThis
-                    ? 'Saving your rating...'
-                    : 'Ratings never change points, consent, or your streak.'}
-                </Text>
-                {activeRating === 'notForMe' ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push('/settings')}
-                    style={styles.ratingShortcut}
-                  >
-                    <Text style={styles.ratingShortcutText}>
-                      Want to see less like this? Add a no-list entry in Together.
-                    </Text>
-                  </Pressable>
+                    ) : null}
+                  </View>
                 ) : null}
-              </View>
-            ) : null}
-          </Card>
-        </View>
-      ) : null}
+
+                {otherTask ? <View style={styles.resolvedFooter}>{flipToOther}</View> : null}
+              </Card>
+            ) : (
+              <Card
+                style={[styles.activeCard, otherTask ? styles.activeCardStacked : null]}
+                tilt={1}
+                contentStyle={styles.activeCardContent}
+              >
+                <View style={styles.cardHeader}>
+                  <Badge
+                    label={activeIsMine ? 'Your dare' : `For ${partnerName}`}
+                    background={activeIsMine ? colors.canvas.sun : colors.canvas.sky}
+                  />
+                  <Badge
+                    label={intensityLabel(activeTask.intensity)}
+                    background={intensityBadgeColors(activeTask.intensity).background}
+                    color={intensityBadgeColors(activeTask.intensity).color}
+                  />
+                </View>
+
+                <View style={styles.dareRow}>
+                  <View
+                    style={[
+                      styles.artTile,
+                      { backgroundColor: intensityBackground(activeTask.intensity) },
+                    ]}
+                  >
+                    <Text style={styles.artEmoji}>{emojiForIntensity[activeTask.intensity]}</Text>
+                  </View>
+                  <Text style={styles.dareText}>{activeTask.text}</Text>
+                </View>
+
+                <View style={styles.cardFooter}>
+                  <Text
+                    style={[
+                      styles.footerStatus,
+                      {
+                        color: activeIsPending
+                          ? colors.rose
+                          : statusColor(activeTask.status),
+                      },
+                    ]}
+                  >
+                    {activeIsPending
+                      ? activeIsMine
+                        ? `● Waiting for ${partnerName}`
+                        : `● Did ${partnerName} complete it?`
+                      : `● ${activeStatusLabel}`}
+                  </Text>
+                  <View style={styles.footerActions}>
+                    {!activeIsMine && couple.plan === 'paid' && activeIsPending ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{
+                          disabled: !canYouPick || acting !== null,
+                          expanded: youPickOpen,
+                        }}
+                        disabled={!canYouPick || acting !== null}
+                        hitSlop={8}
+                        onPress={() => setYouPickOpen((open) => !open)}
+                        style={styles.flipButton}
+                      >
+                        <Text
+                          style={[
+                            styles.flipText,
+                            (!canYouPick || acting !== null) && styles.mutedText,
+                          ]}
+                        >
+                          {youPickOpen
+                            ? 'Close tier picker'
+                            : canYouPick
+                              ? 'Pick tier · 40★'
+                              : `Need ${40 - couple.points_balance} more pts`}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    {flipToOther}
+                  </View>
+                </View>
+              </Card>
+            )}
+          </View>
+        ) : null}
+      </View>
 
       {activeTask && activeIsPending ? (
-        <>
+        <View style={styles.bottomArea}>
           <Text style={styles.headline}>
             {activeIsMine
               ? 'Two people.\nOne daily dare.'
@@ -616,7 +674,7 @@ export default function HomeScreen() {
               ) : null
             ) : (
               <Button
-                label={`Confirm ${partnerName} ✓`}
+                label={`Confirm ${partnerName} Did It ✓`}
                 onPress={() => void handleTaskAction(activeTask.id, 'confirm')}
                 loading={confirmingThis}
                 disabled={acting !== null}
@@ -643,71 +701,64 @@ export default function HomeScreen() {
             </Text>
           ) : null}
 
-          {!activeIsMine && couple.plan === 'paid' ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !canYouPick || acting !== null, expanded: youPickOpen }}
-                disabled={!canYouPick || acting !== null}
-                onPress={() => setYouPickOpen((open) => !open)}
-                style={styles.youPickToggle}
-              >
-                <Text
-                  style={[
-                    styles.youPickToggleText,
-                    (!canYouPick || acting !== null) && styles.mutedText,
-                  ]}
-                >
-                  {youPickOpen
-                    ? 'Close tier picker'
-                    : canYouPick
-                      ? 'Pick a tier · 40★'
-                      : `Need ${40 - couple.points_balance} more pts for you-pick`}
-                </Text>
-              </Pressable>
-
-              {youPickOpen && canYouPick ? (
-                <Card small tone="cream" style={styles.youPickPanel}>
-                  <Text style={styles.youPickTitle}>Replace {partnerName}&apos;s dare</Text>
-                  <Text style={styles.youPickHint}>
-                    Pick a tier within your shared ceiling. It still needs confirmation and
-                    can be vetoed.
-                  </Text>
-                  <View style={styles.youPickRow}>
-                    {youPickOptions.map((tier) => {
-                      const pickingThis =
-                        acting?.taskId === activeTask.id &&
-                        acting.action === 'youPick' &&
-                        acting.intensity === tier;
-                      return (
-                        <Chip
-                          key={tier}
-                          background={intensityBackground(tier)}
-                          color={colors.ink}
-                          disabled={acting !== null}
-                          label={pickingThis ? `Replacing ${intensityLabel(tier)}…` : intensityLabel(tier)}
-                          onPress={() => void handleTaskAction(activeTask.id, 'youPick', tier)}
-                          selected={pickingThis}
-                        />
-                      );
-                    })}
-                  </View>
-                </Card>
-              ) : null}
-            </>
+          {!activeIsMine && couple.plan === 'paid' && youPickOpen && canYouPick ? (
+            <Card small tone="cream" style={styles.youPickPanel}>
+              <Text style={styles.youPickTitle}>Replace {partnerName}&apos;s dare</Text>
+              <Text style={styles.youPickHint}>
+                Pick a tier within your shared ceiling. It still needs confirmation and can be
+                vetoed.
+              </Text>
+              <View style={styles.youPickRow}>
+                {youPickOptions.map((tier) => {
+                  const pickingThis =
+                    acting?.taskId === activeTask.id &&
+                    acting.action === 'youPick' &&
+                    acting.intensity === tier;
+                  return (
+                    <Chip
+                      key={tier}
+                      background={intensityBackground(tier)}
+                      color={colors.ink}
+                      disabled={acting !== null}
+                      label={
+                        pickingThis ? `Replacing ${intensityLabel(tier)}…` : intensityLabel(tier)
+                      }
+                      onPress={() => void handleTaskAction(activeTask.id, 'youPick', tier)}
+                      selected={pickingThis}
+                    />
+                  );
+                })}
+              </View>
+            </Card>
           ) : null}
-        </>
+        </View>
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    justifyContent: 'flex-start',
+  },
   hudRow: {
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'space-between',
     marginBottom: spacing.md,
+  },
+  centerArea: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+  },
+  bottomArea: {
+    paddingTop: spacing.sm,
+  },
+  footerActions: {
+    alignItems: 'flex-end',
+    gap: 2,
+    justifyContent: 'center',
   },
   cardTitle: {
     color: colors.ink,
@@ -736,8 +787,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   stack: {
-    marginBottom: spacing.lg,
-    marginTop: spacing.sm,
+    marginBottom: 0,
+    marginTop: 10,
   },
   underCard: {
     marginBottom: 0,
@@ -769,7 +820,7 @@ const styles = StyleSheet.create({
     marginTop: -18,
   },
   activeCardContent: {
-    padding: 18,
+    padding: 20,
   },
   cardHeader: {
     alignItems: 'center',
@@ -803,6 +854,17 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     lineHeight: 25,
   },
+  resolvedDareText: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 23,
+    letterSpacing: -0.4,
+    lineHeight: 27,
+  },
+  resolvedFooter: {
+    alignItems: 'flex-end',
+    marginTop: spacing.md,
+  },
   cardFooter: {
     alignItems: 'center',
     borderColor: 'rgba(26, 22, 21, 0.18)',
@@ -834,7 +896,7 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     borderRadius: 18,
     borderWidth: 2,
-    marginTop: 14,
+    marginTop: 16,
     padding: 14,
   },
   ratingHeader: {
@@ -865,7 +927,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     flex: 1,
     justifyContent: 'center',
-    minHeight: 42,
+    minHeight: 44,
     paddingHorizontal: 4,
     paddingVertical: 8,
   },
@@ -901,9 +963,9 @@ const styles = StyleSheet.create({
   headline: {
     color: colors.ink,
     fontFamily: fonts.display,
-    fontSize: 28,
-    letterSpacing: -0.5,
-    lineHeight: 29,
+    fontSize: 30,
+    letterSpacing: -0.6,
+    lineHeight: 31,
     marginBottom: spacing.xs,
   },
   deadlineHint: {

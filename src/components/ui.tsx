@@ -115,7 +115,7 @@ interface ScreenProps {
 export function Screen({ children, canvas = 'cream', contentStyle, dock = false }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const backgroundColor = canvasBackground(canvas);
-  const bottomPadding = dock ? 104 + Math.max(insets.bottom, 12) : spacing.lg;
+  const bottomPadding = dock ? 104 + Math.max(insets.bottom, 12) : 22;
 
   return (
     <SafeAreaView
@@ -198,16 +198,26 @@ export function Card({
 }
 
 type FieldProps = TextInputProps & {
-  label: string;
+  label?: string;
+  hideLabel?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
 };
 
-export function Field({ label, containerStyle, style, onFocus, onBlur, ...props }: FieldProps) {
+export function Field({
+  label,
+  hideLabel = false,
+  containerStyle,
+  style,
+  onFocus,
+  onBlur,
+  accessibilityLabel,
+  ...props
+}: FieldProps) {
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={[styles.field, containerStyle]}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      {label && !hideLabel ? <Text style={styles.fieldLabel}>{label}</Text> : null}
       <PopSurface
         backgroundColor={focused ? colors.cream : colors.surface}
         borderWidth={borderWidths.control}
@@ -216,6 +226,7 @@ export function Field({ label, containerStyle, style, onFocus, onBlur, ...props 
         innerStyle={styles.inputInner}
       >
         <TextInput
+          accessibilityLabel={accessibilityLabel ?? label}
           placeholderTextColor={colors.inkMuted}
           underlineColorAndroid="transparent"
           {...props}
@@ -406,6 +417,20 @@ export function intensityLabel(tier: IntensityTier): string {
 
 export function intensityBackground(tier: IntensityTier): string {
   return intensityMeta[tier].background;
+}
+
+const intensitySoftBadge: Record<IntensityTier, { background: string; color: string }> = {
+  funny: { background: colors.successSoft, color: colors.success },
+  cute: { background: colors.roseSoft, color: colors.rose },
+  sexy: { background: '#DFF4FC', color: '#0E5A78' },
+  verySexy: { background: '#F0E7FC', color: '#4B2380' },
+};
+
+export function intensityBadgeColors(tier: IntensityTier): {
+  background: string;
+  color: string;
+} {
+  return intensitySoftBadge[tier];
 }
 
 export function IntensityPill({
@@ -617,9 +642,9 @@ const styles = StyleSheet.create({
   },
   screenContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 22,
   },
   title: {
     color: colors.ink,
@@ -650,7 +675,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   field: {
-    marginBottom: spacing.md,
+    marginBottom: 14,
   },
   fieldLabel: {
     color: colors.ink,
@@ -661,15 +686,15 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   inputInner: {
-    minHeight: 48,
+    minHeight: 50,
   },
   input: {
     color: colors.ink,
-    fontFamily: fonts.bodySemi,
-    fontSize: fontSizes.md,
-    minHeight: 48,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    minHeight: 50,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   buttonInner: {
     alignItems: 'center',
@@ -744,20 +769,20 @@ const styles = StyleSheet.create({
   hudLabel: {
     color: colors.ink,
     fontFamily: fonts.bodyExtra,
-    fontSize: 12,
+    fontSize: 13,
   },
   intensityPill: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 50,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    minHeight: 58,
+    paddingHorizontal: 26,
+    paddingVertical: 13,
   },
   intensityPillText: {
     color: colors.ink,
     fontFamily: fonts.display,
-    fontSize: 17,
-    letterSpacing: -0.2,
+    fontSize: 20,
+    letterSpacing: -0.3,
   },
   segmentOuter: {
     marginBottom: spacing.md,
@@ -827,31 +852,31 @@ const styles = StyleSheet.create({
   },
   fan: {
     alignItems: 'center',
-    height: 176,
+    height: 194,
     justifyContent: 'center',
     marginBottom: spacing.sm,
     position: 'relative',
   },
   fanCard: {
     left: '50%',
-    marginLeft: -89,
+    marginLeft: -95,
     position: 'absolute',
-    top: 28,
-    width: 178,
+    top: 30,
+    width: 190,
   },
   fanCardLeft: {
-    transform: [{ translateX: -44 }, { rotate: '-9deg' }],
+    transform: [{ translateX: -42 }, { rotate: '-9deg' }],
     zIndex: 1,
   },
   fanCardRight: {
-    transform: [{ translateX: 40 }, { translateY: 14 }, { rotate: '6deg' }],
+    transform: [{ translateX: 42 }, { translateY: 14 }, { rotate: '6deg' }],
     zIndex: 2,
   },
   fanCardInner: {
-    height: 112,
+    height: 120,
     justifyContent: 'space-between',
-    padding: 12,
-    width: 178,
+    padding: 14,
+    width: 190,
   },
   fanRow: {
     alignItems: 'center',
@@ -861,18 +886,18 @@ const styles = StyleSheet.create({
   fanKicker: {
     color: colors.ink,
     fontFamily: fonts.bodyExtra,
-    fontSize: 10,
-    letterSpacing: 0.4,
+    fontSize: 11,
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   fanEmoji: {
-    fontSize: 15,
+    fontSize: 16,
   },
   fanText: {
     color: colors.ink,
     fontFamily: fonts.bodyExtra,
-    fontSize: 15,
-    lineHeight: 17,
+    fontSize: 17,
+    lineHeight: 19,
   },
   loadingContainer: {
     alignItems: 'center',

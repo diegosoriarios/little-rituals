@@ -73,6 +73,7 @@ export default function SettingsScreen() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const coupleId = couple?.id ?? null;
   const profileId = profile?.id ?? null;
 
@@ -292,19 +293,24 @@ export default function SettingsScreen() {
           : couple?.status === 'pendingDeletion'
             ? 'Pending deletion'
             : '';
+  const hasRhythmPrimary =
+    couple?.status === 'active' ||
+    (couple?.status === 'paused' && pausedByMe);
 
   return (
-    <Screen canvas="mint" dock>
-      <Badge label={couple ? 'Together' : 'Your boundaries'} background={colors.surface} />
-      <Title style={styles.title}>{couple ? 'Together' : 'Your boundaries.'}</Title>
-      <Subtitle>
-        {couple
-          ? 'Your boundaries, no-list & daily rhythm. The lower ceiling and combined list apply to both of you.'
-          : 'Set your own intensity ceiling and no-list now. Once you pair, your boundaries apply to every ritual for both of you.'}
-      </Subtitle>
+    <Screen canvas="mint" dock contentStyle={styles.screen}>
+      <View style={styles.header}>
+        <Title style={styles.title}>{couple ? 'Together' : 'Your boundaries.'}</Title>
+        <Subtitle style={styles.subtitle}>
+          {couple
+            ? 'Your boundaries, no-list & daily rhythm.'
+            : 'Set your boundaries now. They carry over when you pair.'}
+        </Subtitle>
+      </View>
 
       <InlineError message={error} />
 
+      <View style={styles.bodyArea}>
       <Card>
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Intensity ceiling</Text>
@@ -312,12 +318,7 @@ export default function SettingsScreen() {
             {intensityLabel(ceilingDraft)} (Level {intensityLevels[ceilingDraft]})
           </Text>
         </View>
-        <Text style={styles.cardBody}>
-          {couple
-            ? 'Rituals never go above the lower ceiling you and your partner choose. Lowering it can invalidate pending rituals above the new ceiling.'
-            : 'Rituals will never go above your ceiling. You can change this any time, and your partner will see your ceiling once you pair.'}
-        </Text>
-        <View style={styles.ceilingRow}>
+        <View style={[styles.ceilingRow, !ceilingChanged && styles.ceilingRowLast]}>
           {intensityOptions.map((tier) => {
             const selected = ceilingDraft === tier;
             const disabled = acting !== null;
@@ -339,21 +340,32 @@ export default function SettingsScreen() {
                   adjustsFontSizeToFit
                   minimumFontScale={0.8}
                   numberOfLines={1}
-                  style={styles.ceilingChipLabel}
+                  style={[
+                    styles.ceilingChipLabel,
+                    !selected && styles.ceilingChipLabelIdle,
+                  ]}
                 >
                   {intensityLabel(tier)}
                 </Text>
-                <Text style={styles.ceilingCheck}>{selected ? '✓' : ' '}</Text>
               </Pressable>
             );
           })}
         </View>
-        <Button
-          label="Save ceiling"
-          onPress={() => void handleSaveCeiling()}
-          loading={acting === 'intensity'}
-          disabled={!ceilingChanged || acting !== null}
-        />
+        {ceilingChanged ? (
+          <>
+            {couple ? (
+              <Text style={styles.ceilingNote}>
+                Lowering the ceiling can invalidate pending rituals above it.
+              </Text>
+            ) : null}
+            <Button
+              label="Save ceiling"
+              onPress={() => void handleSaveCeiling()}
+              loading={acting === 'intensity'}
+              disabled={acting !== null}
+            />
+          </>
+        ) : null}
       </Card>
 
       <Card>
@@ -370,11 +382,6 @@ export default function SettingsScreen() {
             <Text style={styles.addToggleText}>{showAddForm ? 'Close' : '+ Add entry'}</Text>
           </Pressable>
         </View>
-        <Text style={styles.cardBody}>
-          {couple
-            ? 'Shared with you. An entry from either partner is excluded for both of you. Tap × on your own chips to remove them.'
-            : 'Your no-list will be shared with your partner and excluded for both of you once you pair.'}
-        </Text>
 
         {loadingNoList ? (
           <Text style={styles.emptyText}>Loading no-list...</Text>
@@ -404,18 +411,13 @@ export default function SettingsScreen() {
         ) : null}
 
         {couple && cooldowns.length > 0 ? (
-          <View style={styles.cooldownBox}>
-            <Text style={styles.cooldownTitle}>Cooling down</Text>
+          <View style={styles.cooldownLines}>
             {cooldowns.map((cooldown) => (
               <Text key={cooldown.tag} style={styles.cooldownText}>
-                {tagLabels.get(cooldown.tag) ?? cooldown.tag} is cooling down —{' '}
-                {cooldown.remaining_generations} of 5 ideas
+                Cooling down: {tagLabels.get(cooldown.tag) ?? cooldown.tag} (
+                {cooldown.remaining_generations} of 5 ideas)
               </Text>
             ))}
-            <Text style={styles.cooldownHint}>
-              After three vetoes on the same kind of idea, it rests for the next five ideas and
-              then returns on its own.
-            </Text>
           </View>
         ) : null}
 
@@ -503,39 +505,6 @@ export default function SettingsScreen() {
               background={statusBackground}
             />
           </View>
-          <Text style={styles.rhythmSubtitle}>
-            {couple.status === 'active'
-              ? 'Pause stops rituals and reminders and holds your streak. Either partner can pause; only the partner who paused can resume.'
-              : couple.status === 'paused'
-                ? 'Rituals and reminders are on hold. Your streak is protected while paused.'
-                : 'This couple space is not active right now.'}
-          </Text>
-          <View style={styles.infoTable}>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Plan</Text>
-              <Text style={styles.infoValue}>{formatLabel(couple.plan)}</Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Cadence</Text>
-              <Text style={styles.infoValue}>{formatLabel(couple.cadence)}</Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Check-in</Text>
-              <Text style={styles.infoValue}>{couple.push_time}</Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Time zone</Text>
-              <Text style={styles.infoValue}>{couple.time_zone}</Text>
-            </View>
-            <View style={[styles.infoRow, styles.infoRowLast]}>
-              <Text style={styles.infoLabel}>Freeze</Text>
-              <Text style={styles.infoValue}>80 pts · max 2/month</Text>
-            </View>
-          </View>
-          <Text style={styles.rhythmHint}>
-            On a paid plan, a freeze is used automatically when a period would be missed, keeping
-            your streak. Paused time never uses a freeze.
-          </Text>
 
           {couple.status === 'paused' ? (
             <Text style={styles.pausedText}>
@@ -573,9 +542,53 @@ export default function SettingsScreen() {
               onPress={() => void handleSignOut()}
               loading={signingOut}
               disabled={anyBusy}
-              style={styles.signOutButton}
+              style={hasRhythmPrimary ? styles.signOutButton : styles.signOutFull}
             />
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDetails }}
+            hitSlop={8}
+            onPress={() => setShowDetails((open) => !open)}
+            style={styles.detailsToggle}
+          >
+            <Text style={styles.detailsToggleText}>
+              {showDetails ? 'Hide details' : 'Details'}
+            </Text>
+          </Pressable>
+
+          {showDetails ? (
+            <>
+              <View style={styles.infoTable}>
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Plan</Text>
+                  <Text style={styles.infoValue}>{formatLabel(couple.plan)}</Text>
+                </View>
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Cadence</Text>
+                  <Text style={styles.infoValue}>{formatLabel(couple.cadence)}</Text>
+                </View>
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Check-in</Text>
+                  <Text style={styles.infoValue}>{couple.push_time}</Text>
+                </View>
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Time zone</Text>
+                  <Text style={styles.infoValue}>{couple.time_zone}</Text>
+                </View>
+                <View style={[styles.infoRow, styles.infoRowLast]}>
+                  <Text style={styles.infoLabel}>Freeze</Text>
+                  <Text style={styles.infoValue}>80 pts · max 2/month</Text>
+                </View>
+              </View>
+              <Text style={styles.rhythmHint}>
+                On a paid plan, a freeze is used automatically when a period would be missed,
+                keeping your streak. Paused time never uses a freeze. Pausing holds rituals,
+                reminders, and your streak; only the partner who paused can resume.
+              </Text>
+            </>
+          ) : null}
         </Card>
       ) : (
         <>
@@ -583,8 +596,8 @@ export default function SettingsScreen() {
             <Badge label="Unpaired" background={colors.canvas.sun} />
             <Text style={styles.pairTitle}>Partner space is waiting.</Text>
             <Text style={styles.pairBody}>
-              Pair with one partner to unlock rituals, shared points, streaks, and rewards.
-              Your consent ceiling and no-list carry over automatically.
+              Pair to unlock rituals, points, and rewards. Your boundaries carry over
+              automatically.
             </Text>
             <Button
               label="Pair with a partner"
@@ -600,21 +613,37 @@ export default function SettingsScreen() {
           />
         </>
       )}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    justifyContent: 'flex-start',
+  },
+  header: {
+    marginBottom: spacing.sm,
+  },
   title: {
-    fontSize: 30,
-    lineHeight: 32,
+    fontSize: 34,
+    lineHeight: 36,
+    marginBottom: spacing.xs,
+  },
+  subtitle: {
+    marginBottom: spacing.sm,
+  },
+  bodyArea: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.xs,
   },
   cardHeader: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   cardTitle: {
     color: colors.ink,
@@ -637,8 +666,18 @@ const styles = StyleSheet.create({
   },
   ceilingRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
     marginBottom: spacing.md,
+  },
+  ceilingRowLast: {
+    marginBottom: 0,
+  },
+  ceilingNote: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodySemi,
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: spacing.sm,
   },
   ceilingChip: {
     alignItems: 'center',
@@ -648,22 +687,20 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     flex: 1,
     justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 2,
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
   },
   ceilingChipLabel: {
     color: colors.ink,
     fontFamily: fonts.bodyExtra,
-    fontSize: 10.5,
-    lineHeight: 13,
+    fontSize: 11.5,
+    lineHeight: 14,
     textAlign: 'center',
   },
-  ceilingCheck: {
-    color: colors.ink,
-    fontFamily: fonts.bodyExtra,
-    fontSize: 10,
-    lineHeight: 12,
+  ceilingChipLabelIdle: {
+    color: colors.inkMuted,
+    opacity: 0.7,
   },
   disabled: {
     opacity: 0.45,
@@ -703,32 +740,15 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: spacing.sm,
   },
-  cooldownBox: {
-    backgroundColor: colors.cream,
-    borderColor: colors.ink,
-    borderRadius: 16,
-    borderWidth: 2,
-    marginTop: spacing.md,
-    padding: 12,
-  },
-  cooldownTitle: {
-    color: colors.ink,
-    fontFamily: fonts.bodyExtra,
-    fontSize: 12,
-    marginBottom: 4,
+  cooldownLines: {
+    gap: 3,
+    marginTop: spacing.sm,
   },
   cooldownText: {
-    color: colors.ink,
-    fontFamily: fonts.bodyBold,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  cooldownHint: {
     color: colors.inkMuted,
     fontFamily: fonts.bodySemi,
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 6,
+    fontSize: 12,
+    lineHeight: 17,
   },
   addForm: {
     borderTopColor: 'rgba(26, 22, 21, 0.16)',
@@ -773,20 +793,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
   },
   rhythmTitle: {
     color: colors.ink,
     flex: 1,
     fontFamily: fonts.bodyExtra,
     fontSize: 13,
-  },
-  rhythmSubtitle: {
-    color: colors.inkMuted,
-    fontFamily: fonts.bodySemi,
-    fontSize: 12,
-    lineHeight: 17,
-    marginBottom: spacing.sm,
   },
   infoTable: {
     marginTop: spacing.xs,
@@ -837,7 +849,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   signOutButton: {
+    width: 108,
+  },
+  signOutFull: {
     flex: 1,
+  },
+  detailsToggle: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+    marginTop: spacing.xs,
+  },
+  detailsToggleText: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 12,
+    textDecorationLine: 'underline',
   },
   pairTitle: {
     color: colors.ink,

@@ -319,7 +319,7 @@ export default function RewardsScreen() {
   );
 
   return (
-    <Screen canvas="sun" dock>
+    <Screen canvas="sun" dock contentStyle={styles.screen}>
       <View style={styles.headerRow}>
         <View style={styles.headerText}>
           <Title style={styles.screenTitle}>Treat Vault</Title>
@@ -376,28 +376,25 @@ export default function RewardsScreen() {
         </Card>
       ) : null}
 
-      {loading ? (
-        <Card small tone="cream">
-          <View style={styles.loadingRow}>
-            <ActivityIndicator color={colors.ink} />
-            <Text style={styles.loadingText}>Loading rewards…</Text>
-          </View>
-        </Card>
-      ) : null}
+      <View style={styles.bodyArea}>
+        {loading ? (
+          <Card small tone="cream">
+            <View style={styles.loadingRow}>
+              <ActivityIndicator color={colors.ink} />
+              <Text style={styles.loadingText}>Loading rewards…</Text>
+            </View>
+          </Card>
+        ) : null}
 
-      {!loading && activeRewards.length === 0 ? (
-        <Card tone="cream">
-          <Text style={styles.emptyText}>
-            No rewards yet. Add something small or silly you would both enjoy.
-          </Text>
-        </Card>
-      ) : null}
+        {!loading && activeRewards.length === 0 ? (
+          <Card tone="cream">
+            <Text style={styles.emptyText}>
+              No rewards yet. Add something small or silly you would both enjoy.
+            </Text>
+          </Card>
+        ) : null}
 
-      {!loading && activeRewards.length > 0 ? (
-        <Text style={styles.sectionTitle}>Available rewards</Text>
-      ) : null}
-
-      {readyRewards.map((reward) => {
+        {readyRewards.map((reward) => {
         if (canMutate && editingId === reward.id) {
           return renderEditCard(reward);
         }
@@ -468,20 +465,26 @@ export default function RewardsScreen() {
               <Text style={styles.savingHint}>Need {shortfall} more points</Text>
               {canMutate ? (
                 <View style={styles.savingActions}>
-                  <Button
-                    small
-                    label="Edit"
-                    tone="secondary"
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: acting !== null }}
+                    disabled={acting !== null}
+                    hitSlop={6}
                     onPress={() => startEdit(reward)}
+                    style={styles.savingAction}
+                  >
+                    <Text style={styles.savingActionText}>Edit</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: acting !== null }}
                     disabled={acting !== null}
-                  />
-                  <Button
-                    small
-                    label="Archive"
-                    tone="secondary"
+                    hitSlop={6}
                     onPress={() => requestArchive(reward)}
-                    disabled={acting !== null}
-                  />
+                    style={styles.savingAction}
+                  >
+                    <Text style={styles.savingActionText}>Archive</Text>
+                  </Pressable>
                 </View>
               ) : null}
             </View>
@@ -492,7 +495,6 @@ export default function RewardsScreen() {
 
       {!loading ? (
         <>
-          <Text style={styles.sectionTitle}>Recent redemptions</Text>
           {redemptions.length === 0 ? (
             <Card small tone="cream">
               <Text style={styles.emptyText}>No redemptions yet.</Text>
@@ -500,15 +502,23 @@ export default function RewardsScreen() {
           ) : (
             redemptions.map((redemption) => {
               const date = formatDate(redemption.created_at);
+              const label = date
+                ? `${redemption.reward_label} · ${date}`
+                : redemption.reward_label;
               return (
-                <Card key={redemption.id} small style={styles.historyCard} contentStyle={styles.historyRow}>
-                  <View style={styles.historyMain}>
-                    <Text style={styles.historyLabel}>{redemption.reward_label}</Text>
-                    <Text style={styles.historyMeta}>
-                      Redeemed by {redeemerName(redemption.redeemed_by)}
-                      {date ? ` · ${date}` : ''}
-                    </Text>
-                  </View>
+                <Card
+                  key={redemption.id}
+                  small
+                  style={styles.historyCard}
+                  contentStyle={styles.historyRow}
+                >
+                  <Text
+                    accessibilityLabel={`${redemption.reward_label}, redeemed by ${redeemerName(redemption.redeemed_by)}${date ? ` on ${date}` : ''}`}
+                    numberOfLines={2}
+                    style={[styles.historyLabel, styles.historyMain]}
+                  >
+                    {label}
+                  </Text>
                   <Text style={styles.historyCost}>−{redemption.cost} ★</Text>
                 </Card>
               );
@@ -516,34 +526,43 @@ export default function RewardsScreen() {
           )}
 
           {archivedRewards.length > 0 ? (
-            <>
-              <Text style={styles.sectionTitle}>Archived rewards</Text>
-              <Card small tone="cream">
-                {archivedRewards.map((reward, index) => (
-                  <View
-                    key={reward.id}
-                    style={[
-                      styles.archivedRow,
-                      index < archivedRewards.length - 1 && styles.archivedRowDivider,
-                    ]}
+            <Card small tone="cream">
+              {archivedRewards.map((reward, index) => (
+                <View
+                  key={reward.id}
+                  style={[
+                    styles.archivedRow,
+                    index < archivedRewards.length - 1 && styles.archivedRowDivider,
+                  ]}
+                >
+                  <Text
+                    accessibilityLabel={`${reward.label}, archived, no longer redeemable`}
+                    numberOfLines={2}
+                    style={[styles.historyLabel, styles.historyMain]}
                   >
-                    <View style={styles.historyMain}>
-                      <Text style={styles.historyLabel}>{reward.label}</Text>
-                      <Text style={styles.historyMeta}>Archived · no longer redeemable</Text>
-                    </View>
-                    <Text style={styles.historyCost}>{reward.cost} ★</Text>
-                  </View>
-                ))}
-              </Card>
-            </>
+                    {reward.label} · Archived
+                  </Text>
+                  <Text style={styles.historyCost}>{reward.cost} ★</Text>
+                </View>
+              ))}
+            </Card>
           ) : null}
         </>
       ) : null}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    justifyContent: 'flex-start',
+  },
+  bodyArea: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+  },
   headerRow: {
     alignItems: 'flex-start',
     flexDirection: 'row',
@@ -668,9 +687,10 @@ const styles = StyleSheet.create({
   savingMetaRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.xs,
     justifyContent: 'space-between',
-    marginTop: spacing.sm,
+    minHeight: 44,
+    marginTop: 2,
   },
   savingHint: {
     color: colors.rose,
@@ -679,8 +699,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   savingActions: {
+    alignItems: 'center',
     flexDirection: 'row',
-    gap: 6,
+    gap: 2,
+  },
+  savingAction: {
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: 6,
+  },
+  savingActionText: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 12,
+    textDecorationLine: 'underline',
   },
   confirmBox: {
     backgroundColor: colors.surface,
@@ -732,7 +764,8 @@ const styles = StyleSheet.create({
   historyLabel: {
     color: colors.ink,
     fontFamily: fonts.bodyExtra,
-    fontSize: 14,
+    fontSize: 13,
+    lineHeight: 18,
   },
   historyMeta: {
     color: colors.inkMuted,
