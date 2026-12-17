@@ -171,8 +171,65 @@ export default function HomeScreen() {
     }, [coupleId, reloadBoard]),
   );
 
-  if (!profile || !couple) {
+  const handleSignOut = async () => {
+    setError(null);
+    setSigningOut(true);
+    try {
+      await signOut();
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setSigningOut(false);
+    }
+  };
+
+  if (!profile) {
     return <Redirect href="/" />;
+  }
+
+  if (!couple) {
+    return (
+      <Screen>
+        <Text style={styles.kicker}>LITTLE RITUALS</Text>
+        <Title>Hi, {profile.display_name}.</Title>
+        <Subtitle>
+          Your Little Rituals account is ready. Pair with a partner whenever you want.
+        </Subtitle>
+
+        <InlineError message={error} />
+
+        <Card>
+          <Text style={styles.cardTitle}>You're not paired yet</Text>
+          <Text style={styles.cardBody}>
+            Pair with one partner to unlock rituals, shared points, streaks, and rewards. You
+            can browse now, and set your own consent and no-list in the meantime.
+          </Text>
+          <Button
+            label="Pair with a partner"
+            onPress={() => router.push('/onboarding/pair')}
+          />
+        </Card>
+
+        <Card>
+          <Text style={styles.cardTitle}>Consent & no-list</Text>
+          <Text style={styles.cardBody}>
+            Set your intensity ceiling and no-list now. Your boundaries carry over when you
+            pair.
+          </Text>
+          <Button
+            label="Open consent settings"
+            tone="secondary"
+            onPress={() => router.push('/settings')}
+          />
+        </Card>
+
+        <Button
+          label="Sign out"
+          tone="secondary"
+          onPress={() => void handleSignOut()}
+          loading={signingOut}
+        />
+      </Screen>
+    );
   }
 
   const partner = memberProfiles.find((member) => member.id !== profile.id);
@@ -213,17 +270,6 @@ export default function HomeScreen() {
       setError(errorMessage(caught));
     } finally {
       setActing(null);
-    }
-  };
-
-  const handleSignOut = async () => {
-    setError(null);
-    setSigningOut(true);
-    try {
-      await signOut();
-    } catch (caught) {
-      setError(errorMessage(caught));
-      setSigningOut(false);
     }
   };
 

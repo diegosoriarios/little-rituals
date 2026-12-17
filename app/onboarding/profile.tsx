@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Field, InlineError, Screen, Subtitle, Title } from '../../src/components/ui';
+import { DateField } from '../../src/components/date-field';
+import { formatDateValue, isAdultBirthDate } from '../../src/lib/dates';
 import { errorMessage } from '../../src/lib/errors';
 import { useApp } from '../../src/providers/AppProvider';
 import { completeProfile } from '../../src/services/couple';
@@ -19,7 +21,7 @@ const intensityOptions: { value: IntensityTier; label: string }[] = [
 export default function ProfileSetupScreen() {
   const { session, profile, refresh, signOut } = useApp();
   const [displayName, setDisplayName] = useState('');
-  const [birthDate, setBirthDate] = useState('');
+  const [birthDate, setBirthDate] = useState<Date | null>(null);
   const [intensityMax, setIntensityMax] = useState<IntensityTier>('funny');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,23 +39,28 @@ export default function ProfileSetupScreen() {
     setError(null);
 
     const name = displayName.trim();
-    const date = birthDate.trim();
 
     if (!name) {
       setError('Enter a display name.');
       return;
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      setError('Enter your date of birth as YYYY-MM-DD.');
+    if (name.length > 80) {
+      setError('Keep your display name to 80 characters or fewer.');
       return;
     }
 
-    const parsed = new Date(`${date}T00:00:00Z`);
-    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    if (!birthDate) {
       setError('Enter a valid date of birth.');
       return;
     }
+
+    if (!isAdultBirthDate(birthDate)) {
+      setError('You must be 18 or older to use Little Rituals.');
+      return;
+    }
+
+    const date = formatDateValue(birthDate);
 
     setBusy(true);
     try {
@@ -88,23 +95,14 @@ export default function ProfileSetupScreen() {
       <Field
         label="Display name"
         value={displayName}
-        onChangeText={setDisplayName}
+        onChangeText={(value) => setDisplayName(value.slice(0, 80))}
         autoCapitalize="words"
         autoComplete="name"
         placeholder="What your partner calls you"
         maxLength={80}
         textContentType="givenName"
       />
-      <Field
-        label="Date of birth"
-        value={birthDate}
-        onChangeText={setBirthDate}
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholder="YYYY-MM-DD"
-        maxLength={10}
-        keyboardType="numbers-and-punctuation"
-      />
+      <DateField label="Date of birth" value={birthDate} onChange={setBirthDate} />
 
       <View style={styles.intensityBlock}>
         <Text style={styles.intensityLabel}>Intensity ceiling</Text>

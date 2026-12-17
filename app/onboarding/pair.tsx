@@ -1,6 +1,8 @@
-import { Redirect } from 'expo-router';
-import { useState } from 'react';
+import * as Linking from 'expo-linking';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 
 import {
   Button,
@@ -12,22 +14,67 @@ import {
   Title,
 } from '../../src/components/ui';
 import { errorMessage } from '../../src/lib/errors';
+import {
+  clearPendingInvite,
+  readPendingInvite,
+  savePendingInvite,
+} from '../../src/lib/pending-invite';
+import { isValidInviteCode, sanitizeInviteCode } from '../../src/lib/validation';
 import { useApp } from '../../src/providers/AppProvider';
 import {
   createPairingInvite,
   joinCouple,
   type InviteCode,
 } from '../../src/services/couple';
-import { colors, fontSizes, spacing } from '../../src/theme';
+import { colors, fontSizes, radii, spacing } from '../../src/theme';
 
-type BusyAction = 'generate' | 'join' | 'signout' | null;
+type BusyAction = 'generate' | 'join' | 'signout' | 'skip' | null;
+
+function buildInviteLink(code: string): string {
+  return Linking.createURL('/onboarding/pair', { queryParams: { code } });
+}
 
 export default function PairSetupScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ code?: string | string[] }>();
   const { session, profile, couple, refresh, signOut } = useApp();
   const [invite, setInvite] = useState<InviteCode | null>(null);
   const [enteredCode, setEnteredCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
+  const rawRouteCode = Array.isArray(params.code) ? params.code[0] : params.code;
+  const routeCode = rawRouteCode ? sanitizeInviteCode(rawRouteCode) : '';
+
+  useEffect(() => {
+    if (isValidInviteCode(routeCode)) {
+      setEnteredCode(routeCode);
+      void savePendingInvite(routeCode);
+    }
+  }, [routeCode]);
+
+  useEffect(() => {
+    let active = true;
+
+    readPendingInvite()
+      .then((code) => {
+        if (active && code) {
+          setEnteredCode((current) => current || code);
+        }
+      })
+      .catch(() => {
+        // A missing pending invite only means there is nothing to prefill.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (couple) {
+      void clearPendingInvite();
+    }
+  }, [couple]);
 
   if (!session) {
     return <Redirect href="/sign-in" />;
@@ -61,8 +108,9 @@ export default function PairSetupScreen() {
 
     setError(null);
     try {
+      const link = buildInviteLink(invite.code);
       await Share.share({
-        message: `Join me on Little Rituals with code ${invite.code}. It expires in 24 hours.`,
+        message: `Join me on Little Rituals with code ${invite.code} or open ${link}. It expires in 24 hours.`,
       });
     } catch (caught) {
       setError(errorMessage(caught));
@@ -72,9 +120,9 @@ export default function PairSetupScreen() {
   const handleJoin = async () => {
     setError(null);
 
-    const code = enteredCode.trim().toUpperCase();
+    const code = sanitizeInviteCode(enteredCode);
 
-    if (!/^[0-9A-F]{8}$/.test(code)) {
+    if (!isValidInviteCode(code)) {
       setError('Enter the 8-character code from your partner.');
       return;
     }
@@ -82,12 +130,20 @@ export default function PairSetupScreen() {
     setBusyAction('join');
     try {
       await joinCouple(code);
+      await clearPendingInvite();
       await refresh();
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const handleContinueWithoutPartner = async () => {
+    setError(null);
+    setBusyAction('skip');
+    await clearPendingInvite();
+    router.replace('/home');
   };
 
   const handleSignOut = async () => {
@@ -100,6 +156,8 @@ export default function PairSetupScreen() {
       setBusyAction(null);
     }
   };
+
+  const inviteLink = invite ? buildInviteLink(invite.code) : '';
 
   return (
     <Screen>
@@ -117,10 +175,27 @@ export default function PairSetupScreen() {
           <>
             <Text style={styles.codeLabel}>Share this code</Text>
             <Text style={styles.code}>{invite.code}</Text>
+            <View
+              accessible
+              accessibilityLabel={`QR code to join with code ${invite.code}`}
+              style={styles.qrWrapper}
+            >
+              <QRCode
+                key={invite.code}
+                backgroundColor={colors.surface}
+                color={colors.ink}
+                quietZone={8}
+                size={200}
+                value={inviteLink}
+              />
+            </View>
+            <Text style={styles.qrHint}>
+              Let your partner scan this with their phone camera, or share the code or link.
+            </Text>
             <Text style={styles.cardBody}>
               Expires in 24 hours. Generating another code cancels this one.
             </Text>
-            <Button label="Share code" onPress={() => void handleShare()} />
+            <Button label="Share code and link" onPress={() => void handleShare()} />
             <View style={styles.buttonGap} />
             <Button
               label="Generate a new code"
@@ -132,7 +207,7 @@ export default function PairSetupScreen() {
         ) : (
           <>
             <Text style={styles.cardBody}>
-              Create a one-time code and send it to your partner.
+              Create a one-time code and QR link to send to your partner.
             </Text>
             <Button
               label="Create pairing code"
@@ -149,7 +224,7 @@ export default function PairSetupScreen() {
         <Field
           label="Partner's code"
           value={enteredCode}
-          onChangeText={setEnteredCode}
+          onChangeText={(value) => setEnteredCode(sanitizeInviteCode(value))}
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={8}
@@ -161,6 +236,16 @@ export default function PairSetupScreen() {
           loading={busyAction === 'join'}
         />
       </Card>
+
+      <Button
+        label="Continue without a partner"
+        tone="secondary"
+        onPress={() => void handleContinueWithoutPartner()}
+        loading={busyAction === 'skip'}
+      />
+      <Text style={styles.skipHint}>
+        You can browse and set your own consent and no-list first. Pair later from home.
+      </Text>
 
       <Button
         label="Sign out"
@@ -207,7 +292,29 @@ const styles = StyleSheet.create({
     letterSpacing: 4,
     marginBottom: spacing.sm,
   },
+  qrWrapper: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    marginBottom: spacing.sm,
+    padding: spacing.sm,
+  },
+  qrHint: {
+    color: colors.inkMuted,
+    fontSize: fontSizes.sm,
+    lineHeight: 20,
+    marginBottom: spacing.md,
+  },
   buttonGap: {
     height: spacing.sm,
+  },
+  skipHint: {
+    color: colors.inkMuted,
+    fontSize: fontSizes.xs,
+    lineHeight: 18,
+    marginBottom: spacing.md,
+    marginTop: spacing.sm,
   },
 });

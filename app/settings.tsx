@@ -55,24 +55,28 @@ export default function SettingsScreen() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const coupleId = couple?.id ?? null;
+  const profileId = profile?.id ?? null;
 
   const loadNoList = useCallback(async () => {
-    if (!coupleId) {
+    if (!profileId) {
       return;
     }
-    const memberIds = memberProfiles.map((member) => member.id);
+
+    const memberIds = coupleId ? memberProfiles.map((member) => member.id) : [profileId];
     const [nextEntries, nextTags, nextCooldowns] = await Promise.all([
       fetchNoListEntries(memberIds),
       fetchActTags(),
-      fetchVetoCooldowns(coupleId),
+      coupleId
+        ? fetchVetoCooldowns(coupleId)
+        : Promise.resolve<VetoCooldownRow[]>([]),
     ]);
     setEntries(nextEntries);
     setTags(nextTags);
     setCooldowns(nextCooldowns);
-  }, [coupleId, memberProfiles]);
+  }, [coupleId, memberProfiles, profileId]);
 
   useEffect(() => {
-    if (!coupleId) {
+    if (!profileId) {
       setEntries([]);
       setTags([]);
       setCooldowns([]);
@@ -97,7 +101,7 @@ export default function SettingsScreen() {
     return () => {
       active = false;
     };
-  }, [coupleId, loadNoList]);
+  }, [loadNoList, profileId]);
 
   useEffect(() => {
     if (profile) {
@@ -110,7 +114,7 @@ export default function SettingsScreen() {
     [tags],
   );
 
-  if (!profile || !couple) {
+  if (!profile) {
     return <Redirect href="/" />;
   }
 
@@ -191,10 +195,11 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <Text style={styles.kicker}>CONSENT</Text>
-      <Title>Your boundaries, together.</Title>
+      <Title>{couple ? 'Your boundaries, together.' : 'Your boundaries.'}</Title>
       <Subtitle>
-        Set your own intensity ceiling and no-list. The lower ceiling and the combined list apply
-        to every ritual for both of you.
+        {couple
+          ? 'Set your own intensity ceiling and no-list. The lower ceiling and the combined list apply to every ritual for both of you.'
+          : 'Set your own intensity ceiling and no-list now. Once you pair, your boundaries apply to every ritual for both of you.'}
       </Subtitle>
 
       <InlineError message={error} />
@@ -202,8 +207,9 @@ export default function SettingsScreen() {
       <Card>
         <Text style={styles.cardTitle}>Your intensity ceiling</Text>
         <Text style={styles.cardBody}>
-          Rituals never go above the lower ceiling you and your partner choose. Lowering it can
-          invalidate pending rituals above the new ceiling.
+          {couple
+            ? 'Rituals never go above the lower ceiling you and your partner choose. Lowering it can invalidate pending rituals above the new ceiling.'
+            : 'Rituals will never go above your ceiling. You can change this any time, and your partner will see your ceiling once you pair.'}
         </Text>
         <View style={styles.chipRow}>
           {intensityOptions.map((option) => {
@@ -235,8 +241,9 @@ export default function SettingsScreen() {
       <Card>
         <Text style={styles.cardTitle}>Add to your no-list</Text>
         <Text style={styles.cardBody}>
-          Both of you can see the combined no-list. An entry from either partner is excluded for
-          both of you.
+          {couple
+            ? 'Both of you can see the combined no-list. An entry from either partner is excluded for both of you.'
+            : 'Your no-list will be shared with your partner and excluded for both of you once you pair.'}
         </Text>
         <Text style={styles.fieldLabel}>How long?</Text>
         <View style={styles.chipRow}>
@@ -288,7 +295,7 @@ export default function SettingsScreen() {
         <Field
           label="And/or a note"
           value={noteDraft}
-          onChangeText={setNoteDraft}
+          onChangeText={(value) => setNoteDraft(value.slice(0, 80))}
           autoCapitalize="sentences"
           maxLength={80}
           placeholder="A specific activity or word"
@@ -333,28 +340,30 @@ export default function SettingsScreen() {
         </Text>
       </Card>
 
-      <Card>
-        <Text style={styles.cardTitle}>
-          {partner ? `${partner.display_name}'s no-list` : "Partner's no-list"}
-        </Text>
-        <Text style={styles.cardBody}>
-          Shared with you. Only your partner can edit their entries.
-        </Text>
-        {loadingNoList ? (
-          <Text style={styles.cardBody}>Loading shared no-list...</Text>
-        ) : partnerEntries.length === 0 ? (
-          <Text style={styles.cardBody}>Nothing listed right now.</Text>
-        ) : (
-          partnerEntries.map((entry) => (
-            <View key={entry.id} style={styles.entry}>
-              <Text style={styles.entryTitle}>{describeEntry(entry)}</Text>
-              <Text style={styles.entryMeta}>{modeLabels[entry.mode]}</Text>
-            </View>
-          ))
-        )}
-      </Card>
+      {couple ? (
+        <Card>
+          <Text style={styles.cardTitle}>
+            {partner ? `${partner.display_name}'s no-list` : "Partner's no-list"}
+          </Text>
+          <Text style={styles.cardBody}>
+            Shared with you. Only your partner can edit their entries.
+          </Text>
+          {loadingNoList ? (
+            <Text style={styles.cardBody}>Loading shared no-list...</Text>
+          ) : partnerEntries.length === 0 ? (
+            <Text style={styles.cardBody}>Nothing listed right now.</Text>
+          ) : (
+            partnerEntries.map((entry) => (
+              <View key={entry.id} style={styles.entry}>
+                <Text style={styles.entryTitle}>{describeEntry(entry)}</Text>
+                <Text style={styles.entryMeta}>{modeLabels[entry.mode]}</Text>
+              </View>
+            ))
+          )}
+        </Card>
+      ) : null}
 
-      {cooldowns.length > 0 ? (
+      {couple && cooldowns.length > 0 ? (
         <Card>
           <Text style={styles.cardTitle}>Cooling down</Text>
           <Text style={styles.cardBody}>

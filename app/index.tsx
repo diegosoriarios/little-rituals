@@ -1,10 +1,39 @@
 import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
 
 import { Button, InlineError, LoadingScreen, Screen, Subtitle, Title } from '../src/components/ui';
+import { clearPendingInvite, readPendingInvite } from '../src/lib/pending-invite';
 import { useApp } from '../src/providers/AppProvider';
 
 export default function IndexScreen() {
   const { initializing, session, profile, couple, error, refresh } = useApp();
+  const [pendingInvite, setPendingInvite] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+
+    readPendingInvite()
+      .then((code) => {
+        if (active) {
+          setPendingInvite(code);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPendingInvite(null);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (couple) {
+      void clearPendingInvite();
+    }
+  }, [couple]);
 
   if (initializing) {
     return <LoadingScreen label="Opening Little Rituals" />;
@@ -29,8 +58,16 @@ export default function IndexScreen() {
     return <Redirect href="/onboarding/profile" />;
   }
 
-  if (!couple) {
-    return <Redirect href="/onboarding/pair" />;
+  if (!couple && pendingInvite === undefined) {
+    return <LoadingScreen label="Opening Little Rituals" />;
+  }
+
+  if (!couple && pendingInvite) {
+    return (
+      <Redirect
+        href={{ pathname: '/onboarding/pair', params: { code: pendingInvite } }}
+      />
+    );
   }
 
   return <Redirect href="/home" />;

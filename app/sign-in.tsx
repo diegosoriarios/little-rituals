@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, Field, InlineError, Screen, Subtitle, Title } from '../src/components/ui';
 import { errorMessage } from '../src/lib/errors';
+import { isValidEmail } from '../src/lib/validation';
 import { useApp } from '../src/providers/AppProvider';
 import { signInWithEmail } from '../src/services/auth';
 import { colors, fontSizes, spacing } from '../src/theme';
@@ -22,14 +23,21 @@ export default function SignInScreen() {
   const handleSubmit = async () => {
     setError(null);
 
-    if (!email.trim() || !password) {
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail || !password) {
       setError('Enter your email and password.');
+      return;
+    }
+
+    if (!isValidEmail(trimmedEmail)) {
+      setError('Enter a valid email address.');
       return;
     }
 
     setBusy(true);
     try {
-      await signInWithEmail(email.trim(), password);
+      await signInWithEmail(trimmedEmail, password);
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, Field, InlineError, Screen, Subtitle, Title } from '../src/components/ui';
 import { errorMessage } from '../src/lib/errors';
+import { isValidEmail } from '../src/lib/validation';
 import { useApp } from '../src/providers/AppProvider';
 import { signUpWithEmail } from '../src/services/auth';
 import { colors, fontSizes, spacing } from '../src/theme';
@@ -24,8 +25,15 @@ export default function SignUpScreen() {
     setError(null);
     setNotice(null);
 
-    if (!email.trim()) {
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
       setError('Enter your email.');
+      return;
+    }
+
+    if (!isValidEmail(trimmedEmail)) {
+      setError('Enter a valid email address.');
       return;
     }
 
@@ -36,7 +44,7 @@ export default function SignUpScreen() {
 
     setBusy(true);
     try {
-      const hasSession = await signUpWithEmail(email.trim(), password);
+      const hasSession = await signUpWithEmail(trimmedEmail, password);
 
       if (!hasSession) {
         setNotice('Check your email to confirm your account, then sign in.');

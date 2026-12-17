@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Field, InlineError, Screen, Subtitle, Title } from '../src/components/ui';
 import { errorMessage } from '../src/lib/errors';
+import { sanitizeDigits } from '../src/lib/validation';
 import { useApp } from '../src/providers/AppProvider';
 import {
   archiveReward,
@@ -94,8 +95,31 @@ export default function RewardsScreen() {
     };
   }, [coupleId, loadRewards]);
 
-  if (!profile || !couple) {
+  if (!profile) {
     return <Redirect href="/" />;
+  }
+
+  if (!couple) {
+    return (
+      <Screen>
+        <Text style={styles.kicker}>REWARDS</Text>
+        <Title>Shared rewards come with a partner.</Title>
+        <Subtitle>
+          Pair with your partner to start earning shared points and redeeming rewards together.
+          You can set up pairing from home.
+        </Subtitle>
+        <Card>
+          <Text style={styles.cardBody}>
+            Your points balance and rewards will appear here once you are paired.
+          </Text>
+        </Card>
+        <Button
+          label="Back to home"
+          tone="secondary"
+          onPress={() => router.replace('/home')}
+        />
+      </Screen>
+    );
   }
 
   const partner = memberProfiles.find((member) => member.id !== profile.id);
@@ -236,16 +260,17 @@ export default function RewardsScreen() {
           <Field
             label="Reward label"
             value={newLabel}
-            onChangeText={setNewLabel}
+            onChangeText={(value) => setNewLabel(value.slice(0, 120))}
             placeholder="Breakfast in bed"
             maxLength={120}
           />
           <Field
             label="Point cost"
             value={newCost}
-            onChangeText={setNewCost}
+            onChangeText={(value) => setNewCost(sanitizeDigits(value, 10))}
             placeholder="80"
             keyboardType="number-pad"
+            inputMode="numeric"
             maxLength={10}
           />
           <Button
@@ -280,14 +305,15 @@ export default function RewardsScreen() {
                 <Field
                   label="Reward label"
                   value={editLabel}
-                  onChangeText={setEditLabel}
+                  onChangeText={(value) => setEditLabel(value.slice(0, 120))}
                   maxLength={120}
                 />
                 <Field
                   label="Point cost"
                   value={editCost}
-                  onChangeText={setEditCost}
+                  onChangeText={(value) => setEditCost(sanitizeDigits(value, 10))}
                   keyboardType="number-pad"
+                  inputMode="numeric"
                   maxLength={10}
                 />
                 <Text style={styles.cardBody}>
