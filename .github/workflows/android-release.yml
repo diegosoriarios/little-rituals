@@ -45,6 +45,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Normalize release tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_TAG:-}" ]; then
+            normalized=""
+          else
+            case "$RELEASE_TAG" in
+              v*) normalized="$RELEASE_TAG" ;;
+              *) normalized="v$RELEASE_TAG" ;;
+            esac
+          fi
+          echo "RELEASE_TAG=$normalized" >> "$GITHUB_ENV"
+
       - name: Validate release tag and configuration
         shell: bash
         run: |

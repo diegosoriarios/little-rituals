@@ -34,7 +34,7 @@ git tag v0.0.1
 git push origin v0.0.1
 ```
 
-Or run the **Android Release** workflow manually from GitHub Actions and enter a tag such as `v0.0.1`.
+Or run the **Android Release** workflow manually from GitHub Actions and enter a tag such as `v0.0.1` (the leading `v` is added automatically if omitted).
 
 Tags use `vMAJOR.MINOR.PATCH`. The Android version name is `MAJOR.MINOR.PATCH`; the version code is `major * 1000000 + minor * 1000 + patch`. The release uploads:
 
