@@ -1,21 +1,32 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Field, InlineError, Screen, Subtitle, Title } from '../../src/components/ui';
 import { DateField } from '../../src/components/date-field';
+import {
+  Badge,
+  Button,
+  Field,
+  InlineError,
+  IntensityPill,
+  Screen,
+  Subtitle,
+  Title,
+} from '../../src/components/ui';
 import { formatDateValue, isAdultBirthDate } from '../../src/lib/dates';
 import { errorMessage } from '../../src/lib/errors';
 import { useApp } from '../../src/providers/AppProvider';
 import { completeProfile } from '../../src/services/couple';
-import { colors, fontSizes, radii, spacing } from '../../src/theme';
+import { colors, fonts, spacing } from '../../src/theme';
 import type { IntensityTier } from '../../src/types/domain';
 
-const intensityOptions: { value: IntensityTier; label: string }[] = [
-  { value: 'funny', label: 'Funny' },
-  { value: 'cute', label: 'Cute' },
-  { value: 'sexy', label: 'Sexy' },
-  { value: 'verySexy', label: 'Very sexy' },
+const intensityOptions: IntensityTier[] = ['funny', 'cute', 'sexy', 'verySexy'];
+
+const pillOffsets = [
+  { transform: [{ translateX: -18 }, { rotate: '-3deg' }] },
+  { transform: [{ translateX: 18 }, { rotate: '2deg' }] },
+  { transform: [{ translateX: -10 }, { rotate: '-2deg' }] },
+  { transform: [{ translateX: 12 }, { rotate: '2deg' }] },
 ];
 
 export default function ProfileSetupScreen() {
@@ -85,9 +96,9 @@ export default function ProfileSetupScreen() {
   };
 
   return (
-    <Screen>
-      <Text style={styles.kicker}>YOUR PROFILE</Text>
-      <Title>A little about you.</Title>
+    <Screen canvas="sun">
+      <Badge label="Step 1 of 2" />
+      <Title style={styles.title}>Who&apos;s playing?</Title>
       <Subtitle>
         Your name is only shared with your partner. Little Rituals is for adults 18 and over.
       </Subtitle>
@@ -105,100 +116,86 @@ export default function ProfileSetupScreen() {
       <DateField label="Date of birth" value={birthDate} onChange={setBirthDate} />
 
       <View style={styles.intensityBlock}>
-        <Text style={styles.intensityLabel}>Intensity ceiling</Text>
-        <Text style={styles.intensityHint}>
-          Ideas never go above the lower ceiling you and your partner choose. You can change this
-          later.
-        </Text>
-        <View style={styles.intensityRow}>
-          {intensityOptions.map((option) => {
-            const selected = intensityMax === option.value;
-            return (
-              <Pressable
-                key={option.value}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setIntensityMax(option.value)}
-                style={[styles.intensityChip, selected && styles.intensityChipSelected]}
-              >
-                <Text
-                  style={[
-                    styles.intensityChipLabel,
-                    selected && styles.intensityChipLabelSelected,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <Text style={styles.intensityLabel}>Pick your max spice ceiling:</Text>
+        <View style={styles.intensityList}>
+          {intensityOptions.map((tier, index) => (
+            <IntensityPill
+              key={tier}
+              tier={tier}
+              selected={intensityMax === tier}
+              onPress={() => setIntensityMax(tier)}
+              style={[styles.pill, pillOffsets[index]]}
+            />
+          ))}
         </View>
+        <Text style={styles.intensityHint}>
+          Dares never go above the lower partner&apos;s ceiling. You can change this later.
+        </Text>
       </View>
 
       <InlineError message={error} />
-      <Button label="Continue" onPress={() => void handleSubmit()} loading={busy} />
+      <Button label="Continue to pairing →" onPress={() => void handleSubmit()} loading={busy} />
 
-      <View style={styles.footer}>
-        <Button
-          label="Sign out"
-          tone="secondary"
-          onPress={() => void handleSignOut()}
-          loading={signingOut}
-        />
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: signingOut, busy: signingOut }}
+        disabled={signingOut}
+        onPress={() => void handleSignOut()}
+        style={styles.signOutButton}
+      >
+        {signingOut ? (
+          <ActivityIndicator color={colors.ink} />
+        ) : (
+          <Text style={styles.signOutText}>Sign out</Text>
+        )}
+      </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  kicker: {
-    color: colors.accent,
-    fontSize: fontSizes.xs,
-    fontWeight: '700',
-    letterSpacing: 2,
-    marginBottom: spacing.md,
-  },
-  footer: {
-    marginTop: spacing.lg,
+  title: {
+    fontSize: 32,
   },
   intensityBlock: {
-    marginBottom: spacing.md,
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+    marginTop: spacing.xs,
   },
   intensityLabel: {
+    alignSelf: 'flex-start',
     color: colors.ink,
-    fontSize: fontSizes.sm,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
-  },
-  intensityHint: {
-    color: colors.inkMuted,
-    fontSize: fontSizes.xs,
-    lineHeight: 18,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 13,
     marginBottom: spacing.sm,
   },
-  intensityRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+  intensityList: {
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: spacing.md,
+    width: '100%',
   },
-  intensityChip: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+  pill: {
+    alignSelf: 'center',
   },
-  intensityChipSelected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  intensityChipLabel: {
+  intensityHint: {
     color: colors.ink,
-    fontSize: fontSizes.sm,
-    fontWeight: '600',
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    lineHeight: 17,
+    opacity: 0.85,
+    textAlign: 'center',
   },
-  intensityChipLabelSelected: {
-    color: colors.surface,
+  signOutButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.md,
+    minHeight: 44,
+  },
+  signOutText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 13,
+    textDecorationLine: 'underline',
   },
 });

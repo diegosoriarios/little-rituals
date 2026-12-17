@@ -1,0 +1,1011 @@
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  Chip,
+  HudPill,
+  InlineError,
+  Screen,
+  Subtitle,
+  Title,
+  intensityBackground,
+  intensityLabel,
+} from '../../src/components/ui';
+import { errorMessage } from '../../src/lib/errors';
+import { useApp } from '../../src/providers/AppProvider';
+import { fetchOwnRatings, rateTask } from '../../src/services/ratings';
+import {
+  confirmTask,
+  ensureCurrentPeriod,
+  fetchPeriodTasks,
+  rerollTask,
+  vetoTask,
+  youPickTask,
+  type CurrentPeriod,
+} from '../../src/services/tasks';
+import { colors, fonts, spacing, type CanvasName } from '../../src/theme';
+import type { TaskRow } from '../../src/types/database';
+import { intensityLevels } from '../../src/types/domain';
+import type {
+  IntensityTier,
+  InvalidationReason,
+  PeriodOutcome,
+  RatingValue,
+  TaskStatus,
+} from '../../src/types/domain';
+
+const taskStatusLabels: Record<TaskStatus, string> = {
+  pending: 'Waiting',
+  confirmed: 'Confirmed',
+  vetoed: 'Vetoed',
+  rerolled: 'Rerolled',
+  invalidated: 'Invalidated',
+  expired: 'Expired',
+};
+
+const invalidationLabels: Record<InvalidationReason, string> = {
+  consent: 'Invalidated by consent',
+  paused: 'Invalidated by pause',
+};
+
+const outcomeMessages: Record<PeriodOutcome, string> = {
+  completed: 'Your streak is secured for this period.',
+  skipped: 'This period was skipped, so your streak held.',
+  missed: 'This period was missed, so your streak reset.',
+};
+
+const ratingOptions: { value: RatingValue; label: string }[] = [
+  { value: 'loved', label: 'Loved' },
+  { value: 'ok', label: 'OK' },
+  { value: 'notForMe', label: 'Not for me' },
+];
+
+type TierCanvas = 'sun' | 'coral' | 'sky' | 'lilac';
+
+const canvasForIntensity: Record<IntensityTier, TierCanvas> = {
+  funny: 'sun',
+  cute: 'coral',
+  sexy: 'sky',
+  verySexy: 'lilac',
+};
+
+const emojiForIntensity: Record<IntensityTier, string> = {
+  funny: '💃',
+  cute: '💌',
+  sexy: '💋',
+  verySexy: '🔥',
+};
+
+function isResolved(status: TaskStatus): boolean {
+  return status === 'confirmed' || status === 'vetoed' || status === 'expired';
+}
+
+function formatDeadline(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function statusColor(status: TaskStatus): string {
+  if (status === 'confirmed') {
+    return colors.success;
+  }
+  if (status === 'expired') {
+    return colors.warning;
+  }
+  if (status === 'pending') {
+    return colors.rose;
+  }
+  return colors.inkMuted;
+}
+
+function latestTaskFor(tasks: TaskRow[], assigneeId: string): TaskRow | undefined {
+  let latest: TaskRow | undefined;
+  for (const task of tasks) {
+    if (task.assignee_id !== assigneeId) {
+      continue;
+    }
+    if (
+      !latest ||
+      new Date(task.created_at).getTime() >= new Date(latest.created_at).getTime()
+    ) {
+      latest = task;
+    }
+  }
+  return latest;
+}
+
+export default function HomeScreen() {
+  const router = useRouter();
+  const { profile, couple, memberProfiles, refresh } = useApp();
+  const [error, setError] = useState<string | null>(null);
+  const [loadingBoard, setLoadingBoard] = useState(false);
+  const [period, setPeriod] = useState<CurrentPeriod | null>(null);
+  const [tasks, setTasks] = useState<TaskRow[]>([]);
+  const [activeSide, setActiveSide] = useState<'me' | 'partner'>('me');
+  const [youPickOpen, setYouPickOpen] = useState(false);
+  const [acting, setActing] = useState<{
+    taskId: string;
+    action: 'confirm' | 'veto' | 'reroll' | 'youPick';
+    intensity?: IntensityTier;
+  } | null>(null);
+  const [ratings, setRatings] = useState<Record<string, RatingValue>>({});
+  const [ratingAction, setRatingAction] = useState<{ taskId: string; value: RatingValue } | null>(
+    null,
+  );
+  const coupleId = couple?.id ?? null;
+  const coupleStatus = couple?.status ?? null;
+  const profileId = profile?.id ?? null;
+
+  const reloadBoard = useCallback(async () => {
+    if (!coupleId) {
+      return;
+    }
+    if (coupleStatus !== 'active') {
+      setPeriod(null);
+      setTasks([]);
+      setRatings({});
+      return;
+    }
+    const current = await ensureCurrentPeriod(coupleId);
+    const rows = await fetchPeriodTasks(coupleId, current.periodKey);
+    const ownTaskIds = rows
+      .filter((task) => task.assignee_id === profileId && isResolved(task.status))
+      .map((task) => task.id);
+    const ownRatings = await fetchOwnRatings(ownTaskIds);
+    setPeriod(current);
+    setTasks(rows);
+    setRatings(
+      Object.fromEntries(ownRatings.map((rating) => [rating.task_id, rating.value])),
+    );
+  }, [coupleId, coupleStatus, profileId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!coupleId) {
+        setPeriod(null);
+        setTasks([]);
+        setRatings({});
+        return;
+      }
+
+      let active = true;
+      setLoadingBoard(true);
+      setError(null);
+      reloadBoard()
+        .catch((caught) => {
+          if (active) {
+            setError(errorMessage(caught));
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setLoadingBoard(false);
+          }
+        });
+
+      return () => {
+        active = false;
+      };
+    }, [coupleId, reloadBoard]),
+  );
+
+  if (!profile) {
+    return <Redirect href="/" />;
+  }
+
+  if (!couple) {
+    return (
+      <Screen canvas="sky" dock>
+        <Badge label="Browse only" background={colors.canvas.sun} />
+        <Title>Hi, {profile.display_name}.</Title>
+        <Subtitle>
+          Your Little Rituals account is ready. Pair with a partner whenever you want.
+        </Subtitle>
+
+        <InlineError message={error} />
+
+        <Card>
+          <Text style={styles.cardTitle}>You&apos;re not paired yet</Text>
+          <Text style={styles.cardBody}>
+            Pair with one partner to unlock rituals, shared points, streaks, and rewards. You
+            can browse now, and set your own consent and no-list in the meantime.
+          </Text>
+          <Button
+            label="Pair with a partner"
+            onPress={() => router.push('/onboarding/pair')}
+          />
+        </Card>
+
+        <Card>
+          <Text style={styles.cardTitle}>Consent &amp; no-list</Text>
+          <Text style={styles.cardBody}>
+            Set your intensity ceiling and no-list now. Your boundaries carry over when you
+            pair.
+          </Text>
+          <Button
+            label="Open consent settings"
+            tone="secondary"
+            onPress={() => router.push('/settings')}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
+  const partner = memberProfiles.find((member) => member.id !== profile.id);
+  const partnerName = partner?.display_name ?? 'your partner';
+  const pausedBy = memberProfiles.find((member) => member.id === couple.paused_by);
+  const pausedByName = pausedBy?.display_name ?? 'your partner';
+  const pausedByMe = couple.paused_by === profile.id;
+  const sharedIntensityCap = partner
+    ? Math.min(
+        intensityLevels[profile.intensity_max],
+        intensityLevels[partner.intensity_max],
+      )
+    : intensityLevels[profile.intensity_max];
+  const youPickOptions = (Object.keys(intensityLevels) as IntensityTier[]).filter(
+    (tier) => intensityLevels[tier] <= sharedIntensityCap,
+  );
+  const ownTask = latestTaskFor(tasks, profile.id);
+  const partnerTask = partner ? latestTaskFor(tasks, partner.id) : undefined;
+
+  let activeTask: TaskRow | undefined;
+  let otherTask: TaskRow | undefined;
+  if (activeSide === 'me') {
+    if (ownTask) {
+      activeTask = ownTask;
+      otherTask = partnerTask;
+    } else {
+      activeTask = partnerTask;
+    }
+  } else if (partnerTask) {
+    activeTask = partnerTask;
+    otherTask = ownTask;
+  } else {
+    activeTask = ownTask;
+  }
+
+  const handleTaskAction = async (
+    taskId: string,
+    action: 'confirm' | 'veto' | 'reroll' | 'youPick',
+    intensity?: IntensityTier,
+  ) => {
+    setError(null);
+    setActing({ taskId, action, intensity });
+    try {
+      if (action === 'confirm') {
+        await confirmTask(taskId);
+      } else if (action === 'veto') {
+        await vetoTask(taskId);
+      } else if (action === 'reroll') {
+        await rerollTask(taskId);
+      } else if (intensity) {
+        await youPickTask(taskId, intensity);
+      }
+      if (action === 'youPick') {
+        setYouPickOpen(false);
+      }
+      await refresh();
+      await reloadBoard();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setActing(null);
+    }
+  };
+
+  const handleRateTask = async (taskId: string, value: RatingValue) => {
+    setError(null);
+    setRatingAction({ taskId, value });
+    try {
+      const result = await rateTask(taskId, value);
+      setRatings((current) => ({ ...current, [taskId]: result.value }));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setRatingAction(null);
+    }
+  };
+
+  const streakLabel =
+    couple.status === 'active' ? 'Safe' : couple.status === 'paused' ? 'Paused' : 'Inactive';
+
+  const renderHud = (canvasName: CanvasName) => (
+    <View style={styles.hudRow}>
+      <HudPill
+        label={`★ ${couple.points_balance} pts`}
+        background={canvasName === 'sun' ? colors.canvas.mint : colors.canvas.sun}
+      />
+      <HudPill
+        label={`🔥 ${couple.streak_count} streak · ${streakLabel}`}
+        background={
+          canvasName === 'sun'
+            ? colors.surface
+            : couple.streak_count > 0
+              ? colors.canvas.mint
+              : colors.surface
+        }
+      />
+    </View>
+  );
+
+  if (couple.status === 'paused') {
+    return (
+      <Screen canvas="cream" dock>
+        {renderHud('cream')}
+        <InlineError message={error} />
+
+        <Card style={styles.pausedCard}>
+          <Badge label="Paused" background={colors.canvas.sky} />
+          <Title style={styles.stateTitle}>On hold.</Title>
+          <Text style={styles.cardBody}>
+            Rituals and reminders are on hold. Your streak is protected while paused.
+          </Text>
+          {couple.paused_by ? (
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Paused by</Text>
+              <Text style={styles.infoValue}>{pausedByMe ? 'You' : pausedByName}</Text>
+            </View>
+          ) : null}
+          <Text style={styles.stateHint}>
+            {pausedByMe
+              ? 'You can resume the couple from Together whenever you are ready.'
+              : `Only ${pausedByName} can resume. You can pick things back up together then.`}
+          </Text>
+          <Button
+            label="Open Together"
+            tone="secondary"
+            onPress={() => router.push('/settings')}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
+  if (couple.status !== 'active') {
+    return (
+      <Screen canvas="cream" dock>
+        {renderHud('cream')}
+        <InlineError message={error} />
+        <Card style={styles.pausedCard}>
+          <Badge label="Inactive" background={colors.canvas.coral} />
+          <Title style={styles.stateTitle}>This space is resting.</Title>
+          <Text style={styles.cardBody}>This couple space is not active right now.</Text>
+          <Button
+            label="Open Together"
+            tone="secondary"
+            onPress={() => router.push('/settings')}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
+  const deadline = period ? formatDeadline(period.endsAt) : '';
+  const activeIsMine = activeTask ? activeTask.assignee_id === profile.id : false;
+  const activeIsPending = activeTask?.status === 'pending';
+  const canvas: CanvasName = activeTask ? canvasForIntensity[activeTask.intensity] : 'sun';
+  const canReroll = couple.plan === 'paid' && couple.points_balance >= 30;
+  const canYouPick = couple.plan === 'paid' && couple.points_balance >= 40;
+  const swapNote =
+    activeTask?.status === 'pending' && couple.plan === 'paid'
+      ? activeIsMine
+        ? ' · One swap per card'
+        : ' · One pick per card'
+      : '';
+  const activeDeadlineHint = deadline
+    ? `Closes ${deadline}${swapNote}`
+    : swapNote.replace(/^ · /, '');
+
+  const assigningAction =
+    activeTask && acting?.taskId === activeTask.id ? acting.action : null;
+  const confirmingThis = assigningAction === 'confirm';
+  const vetoingThis = assigningAction === 'veto';
+  const rerollingThis = assigningAction === 'reroll';
+  const activeRating = activeTask ? ratings[activeTask.id] : undefined;
+  const ratingThis = activeTask && ratingAction?.taskId === activeTask.id;
+  const activeStatusLabel =
+    activeTask?.status === 'invalidated' && activeTask.invalidation_reason
+      ? invalidationLabels[activeTask.invalidation_reason]
+      : activeTask
+        ? taskStatusLabels[activeTask.status]
+        : '';
+
+  return (
+    <Screen canvas={canvas} dock>
+      {renderHud(canvas)}
+      <InlineError message={error} />
+
+      {period?.outcome ? (
+        <Banner
+          message={outcomeMessages[period.outcome]}
+          tone={period.outcome === 'completed' ? 'success' : 'warning'}
+        />
+      ) : null}
+
+      {loadingBoard && tasks.length === 0 ? (
+        <Card style={styles.loadingCard}>
+          <View style={styles.loadingRow}>
+            <ActivityIndicator color={colors.ink} />
+            <Text style={styles.loadingText}>Loading this period...</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {!error && !loadingBoard && tasks.length === 0 ? (
+        <Card style={styles.loadingCard}>
+          <Text style={styles.cardBody}>No rituals are open right now. Check back soon.</Text>
+        </Card>
+      ) : null}
+
+      {activeTask ? (
+        <View style={styles.stack}>
+          {otherTask ? (
+            <Card
+              small
+              style={styles.underCard}
+              contentStyle={styles.underCardContent}
+              tone={canvasForIntensity[otherTask.intensity]}
+            >
+              <View style={styles.underCardRow}>
+                <Text style={styles.underCardLabel}>
+                  Next card ·{' '}
+                  {otherTask.assignee_id === profile.id
+                    ? 'Your dare'
+                    : `For ${partnerName}`}
+                </Text>
+                <Text style={styles.underCardLabel}>
+                  {intensityLabel(otherTask.intensity)}
+                </Text>
+              </View>
+            </Card>
+          ) : null}
+
+          <Card
+            style={[styles.activeCard, otherTask ? styles.activeCardStacked : null]}
+            tilt={1}
+            contentStyle={styles.activeCardContent}
+          >
+            <View style={styles.cardHeader}>
+              <Badge
+                label={activeIsMine ? 'Your dare' : `For ${partnerName}`}
+                background={activeIsMine ? colors.canvas.sun : colors.canvas.sky}
+              />
+              <Badge
+                label={intensityLabel(activeTask.intensity)}
+                background={intensityBackground(activeTask.intensity)}
+              />
+            </View>
+
+            <View style={styles.dareRow}>
+              <View
+                style={[
+                  styles.artTile,
+                  { backgroundColor: intensityBackground(activeTask.intensity) },
+                ]}
+              >
+                <Text style={styles.artEmoji}>{emojiForIntensity[activeTask.intensity]}</Text>
+              </View>
+              <Text style={styles.dareText}>{activeTask.text}</Text>
+            </View>
+
+            <View style={styles.cardFooter}>
+              <Text
+                style={[
+                  styles.footerStatus,
+                  {
+                    color: activeIsPending
+                      ? colors.rose
+                      : statusColor(activeTask.status),
+                  },
+                ]}
+              >
+                {activeIsPending
+                  ? activeIsMine
+                    ? `● Waiting for ${partnerName}`
+                    : `● Did ${partnerName} complete it?`
+                  : `● ${activeStatusLabel}`}
+              </Text>
+              {otherTask ? (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => {
+                    setYouPickOpen(false);
+                    setActiveSide((current) => (current === 'me' ? 'partner' : 'me'));
+                  }}
+                  style={styles.flipButton}
+                >
+                  <Text style={styles.flipText}>
+                    Flip to{' '}
+                    {otherTask.assignee_id === profile.id
+                      ? 'your dare'
+                      : `${partnerName}'s`}{' '}
+                    ↻
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {activeIsMine && isResolved(activeTask.status) ? (
+              <View style={styles.ratingBox}>
+                <View style={styles.ratingHeader}>
+                  <Text style={styles.ratingLabel}>How did it feel?</Text>
+                  <Text style={styles.ratingPrivate}>Private to you</Text>
+                </View>
+                <View style={styles.ratingRow}>
+                  {ratingOptions.map((option) => {
+                    const selected = activeRating === option.value;
+                    return (
+                      <Pressable
+                        key={option.value}
+                        accessibilityRole="radio"
+                        accessibilityState={{
+                          selected,
+                          disabled: ratingAction !== null,
+                        }}
+                        disabled={ratingAction !== null}
+                        onPress={() => void handleRateTask(activeTask.id, option.value)}
+                        style={[
+                          styles.ratingChip,
+                          selected && styles.ratingChipSelected,
+                          ratingAction !== null && !selected && styles.ratingChipMuted,
+                        ]}
+                      >
+                        <Text style={styles.ratingChipText}>
+                          {selected ? '✓ ' : ''}
+                          {option.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <Text style={styles.ratingHint}>
+                  {ratingThis
+                    ? 'Saving your rating...'
+                    : 'Ratings never change points, consent, or your streak.'}
+                </Text>
+                {activeRating === 'notForMe' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/settings')}
+                    style={styles.ratingShortcut}
+                  >
+                    <Text style={styles.ratingShortcutText}>
+                      Want to see less like this? Add a no-list entry in Together.
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+          </Card>
+        </View>
+      ) : null}
+
+      {activeTask && activeIsPending ? (
+        <>
+          <Text style={styles.headline}>
+            {activeIsMine
+              ? 'Two people.\nOne daily dare.'
+              : `Your call.\nConfirm ${partnerName}'s card.`}
+          </Text>
+          {activeDeadlineHint ? <Text style={styles.deadlineHint}>{activeDeadlineHint}</Text> : null}
+
+          <View style={styles.actionRow}>
+            {activeIsMine ? (
+              couple.plan === 'paid' ? (
+                <Button
+                  label={canReroll ? 'Swap Card · 30★' : `Need ${30 - couple.points_balance} more pts`}
+                  onPress={() => void handleTaskAction(activeTask.id, 'reroll')}
+                  loading={rerollingThis}
+                  disabled={!canReroll || acting !== null}
+                  style={styles.actionPrimary}
+                />
+              ) : null
+            ) : (
+              <Button
+                label={`Confirm ${partnerName} ✓`}
+                onPress={() => void handleTaskAction(activeTask.id, 'confirm')}
+                loading={confirmingThis}
+                disabled={acting !== null}
+                style={styles.actionPrimary}
+              />
+            )}
+            <Button
+              label="Veto"
+              tone="secondary"
+              onPress={() => void handleTaskAction(activeTask.id, 'veto')}
+              loading={vetoingThis}
+              disabled={acting !== null}
+              style={
+                activeIsMine && couple.plan !== 'paid'
+                  ? styles.actionFull
+                  : styles.actionSecondary
+              }
+            />
+          </View>
+
+          {activeIsMine && couple.plan !== 'paid' ? (
+            <Text style={styles.planHint}>
+              {partnerName} confirms this one. Swap is available on the paid plan.
+            </Text>
+          ) : null}
+
+          {!activeIsMine && couple.plan === 'paid' ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !canYouPick || acting !== null, expanded: youPickOpen }}
+                disabled={!canYouPick || acting !== null}
+                onPress={() => setYouPickOpen((open) => !open)}
+                style={styles.youPickToggle}
+              >
+                <Text
+                  style={[
+                    styles.youPickToggleText,
+                    (!canYouPick || acting !== null) && styles.mutedText,
+                  ]}
+                >
+                  {youPickOpen
+                    ? 'Close tier picker'
+                    : canYouPick
+                      ? 'Pick a tier · 40★'
+                      : `Need ${40 - couple.points_balance} more pts for you-pick`}
+                </Text>
+              </Pressable>
+
+              {youPickOpen && canYouPick ? (
+                <Card small tone="cream" style={styles.youPickPanel}>
+                  <Text style={styles.youPickTitle}>Replace {partnerName}&apos;s dare</Text>
+                  <Text style={styles.youPickHint}>
+                    Pick a tier within your shared ceiling. It still needs confirmation and
+                    can be vetoed.
+                  </Text>
+                  <View style={styles.youPickRow}>
+                    {youPickOptions.map((tier) => {
+                      const pickingThis =
+                        acting?.taskId === activeTask.id &&
+                        acting.action === 'youPick' &&
+                        acting.intensity === tier;
+                      return (
+                        <Chip
+                          key={tier}
+                          background={intensityBackground(tier)}
+                          color={colors.ink}
+                          disabled={acting !== null}
+                          label={pickingThis ? `Replacing ${intensityLabel(tier)}…` : intensityLabel(tier)}
+                          onPress={() => void handleTaskAction(activeTask.id, 'youPick', tier)}
+                          selected={pickingThis}
+                        />
+                      );
+                    })}
+                  </View>
+                </Card>
+              ) : null}
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  hudRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  cardTitle: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    marginBottom: spacing.xs,
+  },
+  cardBody: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodySemi,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: spacing.md,
+  },
+  loadingCard: {
+    marginTop: spacing.lg,
+  },
+  loadingRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  loadingText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+  },
+  stack: {
+    marginBottom: spacing.lg,
+    marginTop: spacing.sm,
+  },
+  underCard: {
+    marginBottom: 0,
+    marginHorizontal: 10,
+    transform: [{ translateY: 10 }, { rotate: '-3deg' }],
+    zIndex: 1,
+  },
+  underCardContent: {
+    minHeight: 58,
+    paddingBottom: 26,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+  },
+  underCardRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  underCardLabel: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 11,
+    textTransform: 'uppercase',
+  },
+  activeCard: {
+    marginBottom: 0,
+    zIndex: 2,
+  },
+  activeCardStacked: {
+    marginTop: -18,
+  },
+  activeCardContent: {
+    padding: 18,
+  },
+  cardHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  dareRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 14,
+  },
+  artTile: {
+    alignItems: 'center',
+    borderColor: colors.ink,
+    borderRadius: 18,
+    borderWidth: 2,
+    flexShrink: 0,
+    height: 96,
+    justifyContent: 'center',
+    width: 80,
+  },
+  artEmoji: {
+    fontSize: 34,
+  },
+  dareText: {
+    color: colors.ink,
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 21,
+    letterSpacing: -0.4,
+    lineHeight: 25,
+  },
+  cardFooter: {
+    alignItems: 'center',
+    borderColor: 'rgba(26, 22, 21, 0.18)',
+    borderStyle: 'dashed',
+    borderTopWidth: 2,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+    paddingTop: 12,
+  },
+  footerStatus: {
+    flex: 1,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 12,
+  },
+  flipButton: {
+    justifyContent: 'center',
+    minHeight: 32,
+  },
+  flipText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 12,
+    textDecorationLine: 'underline',
+  },
+  ratingBox: {
+    backgroundColor: colors.cream,
+    borderColor: colors.ink,
+    borderRadius: 18,
+    borderWidth: 2,
+    marginTop: 14,
+    padding: 14,
+  },
+  ratingHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  ratingLabel: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 12,
+  },
+  ratingPrivate: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  ratingChip: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.ink,
+    borderRadius: 999,
+    borderWidth: 2,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 42,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+  },
+  ratingChipSelected: {
+    backgroundColor: colors.canvas.coral,
+  },
+  ratingChipMuted: {
+    opacity: 0.55,
+  },
+  ratingChipText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 11.5,
+  },
+  ratingHint: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: spacing.sm,
+  },
+  ratingShortcut: {
+    marginTop: spacing.sm,
+    minHeight: 28,
+  },
+  ratingShortcutText: {
+    color: colors.rose,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 11.5,
+    lineHeight: 16,
+    textDecorationLine: 'underline',
+  },
+  headline: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    lineHeight: 29,
+    marginBottom: spacing.xs,
+  },
+  deadlineHint: {
+    color: colors.ink,
+    fontFamily: fonts.bodySemi,
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: spacing.md,
+    opacity: 0.88,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: spacing.sm,
+  },
+  actionPrimary: {
+    flex: 1,
+  },
+  actionSecondary: {
+    minWidth: 92,
+  },
+  actionFull: {
+    flex: 1,
+  },
+  planHint: {
+    color: colors.ink,
+    fontFamily: fonts.bodySemi,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: spacing.xs,
+    opacity: 0.8,
+  },
+  youPickToggle: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.xs,
+    minHeight: 44,
+  },
+  youPickToggleText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
+  mutedText: {
+    opacity: 0.55,
+  },
+  youPickPanel: {
+    marginTop: spacing.xs,
+  },
+  youPickTitle: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 18,
+    marginBottom: spacing.xs,
+  },
+  youPickHint: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodySemi,
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: spacing.sm,
+  },
+  youPickRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  pausedCard: {
+    marginTop: spacing.lg,
+  },
+  stateTitle: {
+    fontSize: 28,
+    lineHeight: 30,
+    marginTop: spacing.sm,
+  },
+  infoRow: {
+    alignItems: 'center',
+    borderBottomColor: 'rgba(26, 22, 21, 0.16)',
+    borderBottomWidth: 1,
+    borderTopColor: 'rgba(26, 22, 21, 0.16)',
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  infoLabel: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodySemi,
+    fontSize: 13,
+  },
+  infoValue: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+  },
+  stateHint: {
+    color: colors.inkMuted,
+    fontFamily: fonts.bodySemi,
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: spacing.md,
+  },
+});

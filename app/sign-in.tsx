@@ -2,12 +2,21 @@ import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Field, InlineError, Screen, Subtitle, Title } from '../src/components/ui';
+import {
+  Badge,
+  Button,
+  FannedCards,
+  Field,
+  InlineError,
+  Screen,
+  Subtitle,
+  Title,
+} from '../src/components/ui';
 import { errorMessage } from '../src/lib/errors';
 import { isValidEmail } from '../src/lib/validation';
 import { useApp } from '../src/providers/AppProvider';
 import { signInWithEmail } from '../src/services/auth';
-import { colors, fontSizes, spacing } from '../src/theme';
+import { colors, fonts, spacing } from '../src/theme';
 
 export default function SignInScreen() {
   const { session } = useApp();
@@ -46,10 +55,12 @@ export default function SignInScreen() {
   };
 
   return (
-    <Screen>
-      <Text style={styles.kicker}>LITTLE RITUALS</Text>
-      <Title>Welcome back.</Title>
-      <Subtitle>A small ritual, just for two.</Subtitle>
+    <Screen canvas="coral">
+      <FannedCards />
+
+      <Badge label="Little Rituals" />
+      <Title style={styles.title}>A small dare, just for two.</Title>
+      <Subtitle>Private by default. Consent first. Built for two.</Subtitle>
 
       <Field
         label="Email"
@@ -74,7 +85,7 @@ export default function SignInScreen() {
       />
 
       <InlineError message={error} />
-      <Button label="Sign in" onPress={() => void handleSubmit()} loading={busy} />
+      <Button label="Sign in & play →" onPress={() => void handleSubmit()} loading={busy} />
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>
@@ -89,23 +100,22 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  kicker: {
-    color: colors.accent,
-    fontSize: fontSizes.xs,
-    fontWeight: '700',
-    letterSpacing: 2,
-    marginBottom: spacing.md,
+  title: {
+    fontSize: 32,
   },
   footer: {
     alignItems: 'center',
     marginTop: spacing.lg,
   },
   footerText: {
-    color: colors.inkMuted,
-    fontSize: fontSizes.sm,
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    textAlign: 'center',
   },
   link: {
-    color: colors.accent,
-    fontWeight: '700',
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    textDecorationLine: 'underline',
   },
 });

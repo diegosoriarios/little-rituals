@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { defaultBirthDate, formatDateValue, latestBirthDate } from '../lib/dates';
-import { colors, fontSizes, radii, spacing } from '../theme';
+import { colors, fonts, lips, radii, spacing } from '../theme';
+import { Button, PopSurface } from './ui';
 
 const MIN_DATE = new Date(1900, 0, 1);
 
@@ -51,11 +52,19 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
         accessibilityRole="button"
         accessibilityLabel={value ? `${label}: ${formatDateValue(value)}` : `${label}: select date`}
         onPress={openPicker}
-        style={({ pressed }) => [styles.input, pressed && styles.inputPressed]}
       >
-        <Text style={value ? styles.value : styles.placeholder}>
-          {value ? formatDateValue(value) : 'Select date of birth'}
-        </Text>
+        {({ pressed }) => (
+          <PopSurface
+            lip={lips.input}
+            pressed={pressed}
+            radius={radii.md}
+            innerStyle={styles.input}
+          >
+            <Text style={value ? styles.value : styles.placeholder}>
+              {value ? formatDateValue(value) : 'Select date of birth'}
+            </Text>
+          </PopSurface>
+        )}
       </Pressable>
 
       {Platform.OS === 'ios' ? (
@@ -82,23 +91,20 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
                 value={draft}
               />
               <View style={styles.sheetActions}>
-                <Pressable
-                  accessibilityRole="button"
+                <Button
+                  label="Cancel"
                   onPress={() => setShowPicker(false)}
                   style={styles.sheetButton}
-                >
-                  <Text style={styles.sheetButtonText}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
+                  tone="secondary"
+                />
+                <Button
+                  label="Done"
                   onPress={() => {
                     onChange(draft);
                     setShowPicker(false);
                   }}
                   style={styles.sheetButton}
-                >
-                  <Text style={[styles.sheetButtonText, styles.sheetButtonPrimary]}>Done</Text>
-                </Pressable>
+                />
               </View>
             </View>
           </View>
@@ -114,46 +120,47 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.ink,
-    fontSize: fontSizes.sm,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 12,
+    letterSpacing: 0.1,
+    marginBottom: 6,
+    marginLeft: 2,
   },
   input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 48,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
-  inputPressed: {
-    opacity: 0.82,
-  },
   value: {
     color: colors.ink,
-    fontSize: fontSizes.md,
+    fontFamily: fonts.bodySemi,
+    fontSize: 15,
   },
   placeholder: {
     color: colors.inkMuted,
-    fontSize: fontSizes.md,
+    fontFamily: fonts.bodySemi,
+    fontSize: 15,
   },
   overlay: {
-    backgroundColor: 'rgba(42, 33, 29, 0.4)',
+    backgroundColor: 'rgba(26, 22, 21, 0.45)',
     flex: 1,
     justifyContent: 'flex-end',
   },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
+    borderColor: colors.ink,
+    borderTopLeftRadius: radii.card,
+    borderTopRightRadius: radii.card,
+    borderTopWidth: 2.5,
     paddingBottom: spacing.xl,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
   },
   sheetTitle: {
     color: colors.ink,
-    fontSize: fontSizes.lg,
-    fontWeight: '700',
+    fontFamily: fonts.display,
+    fontSize: 22,
     marginBottom: spacing.sm,
     textAlign: 'center',
   },
@@ -163,18 +170,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   sheetButton: {
-    alignItems: 'center',
-    borderRadius: radii.pill,
     flex: 1,
-    minHeight: 50,
-    justifyContent: 'center',
-  },
-  sheetButtonText: {
-    color: colors.inkMuted,
-    fontSize: fontSizes.md,
-    fontWeight: '700',
-  },
-  sheetButtonPrimary: {
-    color: colors.accent,
   },
 });

@@ -1,15 +1,17 @@
 import * as Linking from 'expo-linking';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import {
+  Badge,
   Button,
   Card,
   Field,
   InlineError,
   Screen,
+  SegmentedControl,
   Subtitle,
   Title,
 } from '../../src/components/ui';
@@ -26,12 +28,27 @@ import {
   joinCouple,
   type InviteCode,
 } from '../../src/services/couple';
-import { colors, fontSizes, radii, spacing } from '../../src/theme';
+import { colors, fonts, radii, spacing } from '../../src/theme';
 
 type BusyAction = 'generate' | 'join' | 'signout' | 'skip' | null;
+type PairMode = 'invite' | 'code';
+
+const modeOptions = [
+  { value: 'invite' as const, label: 'Invite Partner' },
+  { value: 'code' as const, label: 'Enter Code' },
+];
 
 function buildInviteLink(code: string): string {
   return Linking.createURL('/onboarding/pair', { queryParams: { code } });
+}
+
+function expiryLabel(value: string): string {
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) {
+    return 'Expires in 24 hours';
+  }
+  const hours = Math.max(1, Math.ceil((time - Date.now()) / (60 * 60 * 1000)));
+  return `Expires in ${hours}h`;
 }
 
 export default function PairSetupScreen() {
@@ -42,12 +59,14 @@ export default function PairSetupScreen() {
   const [enteredCode, setEnteredCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
+  const [mode, setMode] = useState<PairMode>('invite');
   const rawRouteCode = Array.isArray(params.code) ? params.code[0] : params.code;
   const routeCode = rawRouteCode ? sanitizeInviteCode(rawRouteCode) : '';
 
   useEffect(() => {
     if (isValidInviteCode(routeCode)) {
       setEnteredCode(routeCode);
+      setMode('code');
       void savePendingInvite(routeCode);
     }
   }, [routeCode]);
@@ -59,6 +78,7 @@ export default function PairSetupScreen() {
       .then((code) => {
         if (active && code) {
           setEnteredCode((current) => current || code);
+          setMode((current) => (current === 'invite' ? 'code' : current));
         }
       })
       .catch(() => {
@@ -158,163 +178,212 @@ export default function PairSetupScreen() {
   };
 
   const inviteLink = invite ? buildInviteLink(invite.code) : '';
+  const busy = busyAction !== null;
 
   return (
-    <Screen>
-      <Text style={styles.kicker}>PAIR UP</Text>
-      <Title>Make it just for two.</Title>
-      <Subtitle>
-        Pair with one person. You both need an account, and a code only works once.
-      </Subtitle>
+    <Screen canvas="sky">
+      <Badge label="Step 2 of 2" background={colors.canvas.sun} />
+      <Title style={styles.title}>Link your decks.</Title>
+      <Subtitle>Sitting together? Scan the QR or share your 8-character code.</Subtitle>
+
+      <SegmentedControl
+        disabled={busy}
+        onChange={setMode}
+        options={modeOptions}
+        value={mode}
+      />
 
       <InlineError message={error} />
 
-      <Card>
-        <Text style={styles.cardTitle}>Invite your partner</Text>
-        {invite ? (
-          <>
-            <Text style={styles.codeLabel}>Share this code</Text>
-            <Text style={styles.code}>{invite.code}</Text>
-            <View
-              accessible
-              accessibilityLabel={`QR code to join with code ${invite.code}`}
-              style={styles.qrWrapper}
-            >
-              <QRCode
-                key={invite.code}
-                backgroundColor={colors.surface}
-                color={colors.ink}
-                quietZone={8}
-                size={200}
-                value={inviteLink}
+      {mode === 'invite' ? (
+        <Card contentStyle={styles.inviteCard}>
+          {invite ? (
+            <>
+              <View
+                accessible
+                accessibilityLabel={`QR code to join with code ${invite.code}`}
+                style={styles.qrFrame}
+              >
+                <QRCode
+                  key={invite.code}
+                  backgroundColor={colors.cream}
+                  color={colors.ink}
+                  quietZone={8}
+                  size={190}
+                  value={inviteLink}
+                />
+              </View>
+              <Text style={styles.expiry}>{expiryLabel(invite.expires_at)}</Text>
+              <Text style={styles.code}>{invite.code}</Text>
+              <Text style={styles.inviteHint}>
+                Let your partner scan this with their phone camera, or share the code or link.
+                Generating another code cancels this one.
+              </Text>
+              <Button
+                label="Share invite link"
+                onPress={() => void handleShare()}
+                disabled={busy}
+                style={styles.fullWidth}
+                tone="coral"
               />
-            </View>
-            <Text style={styles.qrHint}>
-              Let your partner scan this with their phone camera, or share the code or link.
-            </Text>
-            <Text style={styles.cardBody}>
-              Expires in 24 hours. Generating another code cancels this one.
-            </Text>
-            <Button label="Share code and link" onPress={() => void handleShare()} />
-            <View style={styles.buttonGap} />
-            <Button
-              label="Generate a new code"
-              tone="secondary"
-              onPress={() => void handleGenerate()}
-              loading={busyAction === 'generate'}
-            />
-          </>
-        ) : (
-          <>
-            <Text style={styles.cardBody}>
-              Create a one-time code and QR link to send to your partner.
-            </Text>
-            <Button
-              label="Create pairing code"
-              onPress={() => void handleGenerate()}
-              loading={busyAction === 'generate'}
-            />
-          </>
-        )}
-      </Card>
-
-      <Card>
-        <Text style={styles.cardTitle}>Join your partner</Text>
-        <Text style={styles.cardBody}>Already have a code? Enter it here.</Text>
-        <Field
-          label="Partner's code"
-          value={enteredCode}
-          onChangeText={(value) => setEnteredCode(sanitizeInviteCode(value))}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={8}
-          placeholder="8-character code"
-        />
-        <Button
-          label="Join couple"
-          onPress={() => void handleJoin()}
-          loading={busyAction === 'join'}
-        />
-      </Card>
+              <Button
+                label="Generate a new code"
+                onPress={() => void handleGenerate()}
+                loading={busyAction === 'generate'}
+                disabled={busy}
+                style={styles.fullWidth}
+                tone="secondary"
+              />
+            </>
+          ) : (
+            <>
+              <Text style={styles.emptyTitle}>No code yet</Text>
+              <Text style={styles.inviteHint}>
+                Create a one-time code and QR link to send to your partner. It works once and
+                expires in 24 hours.
+              </Text>
+              <Button
+                label="Create pairing code"
+                onPress={() => void handleGenerate()}
+                loading={busyAction === 'generate'}
+                disabled={busy && busyAction !== 'generate'}
+                style={styles.fullWidth}
+              />
+            </>
+          )}
+        </Card>
+      ) : (
+        <Card>
+          <Text style={styles.cardTitle}>Join your partner</Text>
+          <Text style={styles.inviteHint}>
+            Already have a code? Enter the 8 characters your partner sent you.
+          </Text>
+          <Field
+            label="Partner's code"
+            value={enteredCode}
+            onChangeText={(value) => setEnteredCode(sanitizeInviteCode(value))}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={8}
+            placeholder="8-character code"
+          />
+          <Button
+            label="Join couple"
+            onPress={() => void handleJoin()}
+            loading={busyAction === 'join'}
+            disabled={busy && busyAction !== 'join'}
+          />
+        </Card>
+      )}
 
       <Button
         label="Continue without a partner"
         tone="secondary"
         onPress={() => void handleContinueWithoutPartner()}
         loading={busyAction === 'skip'}
+        disabled={busy && busyAction !== 'skip'}
       />
       <Text style={styles.skipHint}>
-        You can browse and set your own consent and no-list first. Pair later from home.
+        You can browse and set your own consent and no-list first. Pair later from home or
+        Together.
       </Text>
 
-      <Button
-        label="Sign out"
-        tone="secondary"
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: busyAction === 'signout', busy: busyAction === 'signout' }}
+        disabled={busyAction === 'signout'}
         onPress={() => void handleSignOut()}
-        loading={busyAction === 'signout'}
-      />
+        style={styles.signOutButton}
+      >
+        {busyAction === 'signout' ? (
+          <ActivityIndicator color={colors.ink} />
+        ) : (
+          <Text style={styles.signOutText}>Sign out</Text>
+        )}
+      </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  kicker: {
-    color: colors.accent,
-    fontSize: fontSizes.xs,
-    fontWeight: '700',
-    letterSpacing: 2,
+  title: {
+    fontSize: 32,
+  },
+  inviteCard: {
+    alignItems: 'center',
+    paddingVertical: 22,
+  },
+  qrFrame: {
+    alignItems: 'center',
+    backgroundColor: colors.cream,
+    borderColor: colors.ink,
+    borderRadius: radii.lg,
+    borderWidth: 2,
+    justifyContent: 'center',
     marginBottom: spacing.md,
+    padding: 12,
   },
-  cardTitle: {
-    color: colors.ink,
-    fontSize: fontSizes.lg,
-    fontWeight: '700',
-    marginBottom: spacing.sm,
-  },
-  cardBody: {
+  expiry: {
     color: colors.inkMuted,
-    fontSize: fontSizes.md,
-    lineHeight: 22,
-    marginBottom: spacing.md,
-  },
-  codeLabel: {
-    color: colors.inkMuted,
-    fontSize: fontSizes.xs,
-    fontWeight: '600',
-    letterSpacing: 1,
-    marginTop: spacing.sm,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 11,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   code: {
-    color: colors.accent,
-    fontSize: fontSizes.xxl,
-    fontWeight: '700',
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 28,
     letterSpacing: 4,
     marginBottom: spacing.sm,
+    marginTop: 2,
+    textAlign: 'center',
   },
-  qrWrapper: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    marginBottom: spacing.sm,
-    padding: spacing.sm,
-  },
-  qrHint: {
+  inviteHint: {
     color: colors.inkMuted,
-    fontSize: fontSizes.sm,
-    lineHeight: 20,
+    fontFamily: fonts.bodySemi,
+    fontSize: 13,
+    lineHeight: 19,
     marginBottom: spacing.md,
+    textAlign: 'center',
   },
-  buttonGap: {
-    height: spacing.sm,
+  cardTitle: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    marginBottom: spacing.xs,
+  },
+  emptyTitle: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    marginBottom: spacing.xs,
+  },
+  fullWidth: {
+    alignSelf: 'stretch',
+    marginTop: spacing.sm,
+    width: '100%',
   },
   skipHint: {
-    color: colors.inkMuted,
-    fontSize: fontSizes.xs,
-    lineHeight: 18,
+    color: colors.ink,
+    fontFamily: fonts.bodySemi,
+    fontSize: 12,
+    lineHeight: 17,
     marginBottom: spacing.md,
     marginTop: spacing.sm,
+    opacity: 0.85,
+    textAlign: 'center',
+  },
+  signOutButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+    marginTop: spacing.xs,
+  },
+  signOutText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyExtra,
+    fontSize: 13,
+    textDecorationLine: 'underline',
   },
 });

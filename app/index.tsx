@@ -1,7 +1,15 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Button, InlineError, LoadingScreen, Screen, Subtitle, Title } from '../src/components/ui';
+import {
+  Badge,
+  Button,
+  InlineError,
+  LoadingScreen,
+  Screen,
+  Subtitle,
+  Title,
+} from '../src/components/ui';
 import { clearPendingInvite, readPendingInvite } from '../src/lib/pending-invite';
 import { useApp } from '../src/providers/AppProvider';
 
@@ -41,8 +49,9 @@ export default function IndexScreen() {
 
   if (error) {
     return (
-      <Screen>
-        <Title>{"We couldn't load your space."}</Title>
+      <Screen canvas="coral">
+        <Badge label="Little Rituals" />
+        <Title>We couldn&apos;t load your space.</Title>
         <Subtitle>Check your connection and try again.</Subtitle>
         <InlineError message={error} />
         <Button label="Try again" onPress={() => void refresh()} />

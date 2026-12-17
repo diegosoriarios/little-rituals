@@ -1,39 +1,25 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
-import { colors, fontSizes, spacing } from '../src/theme';
+import { Badge, Button, Screen, Subtitle, Title } from '../src/components/ui';
+import { spacing } from '../src/theme';
 
 export default function NotFoundScreen() {
+  const router = useRouter();
+
   return (
-    <>
+    <Screen canvas="cream">
       <Stack.Screen options={{ title: 'Not found' }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>This screen does not exist.</Text>
-        <Link href="/" style={styles.link}>
-          Go home
-        </Link>
-      </View>
-    </>
+      <Badge label="Lost card" />
+      <Title style={styles.title}>This screen does not exist.</Title>
+      <Subtitle>Let&apos;s get you back to your rituals.</Subtitle>
+      <Button label="Go home" onPress={() => router.replace('/home')} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-    backgroundColor: colors.background,
-  },
   title: {
-    color: colors.ink,
-    fontSize: fontSizes.lg,
-    fontWeight: '600',
-    marginBottom: spacing.md,
-  },
-  link: {
-    color: colors.accent,
-    fontSize: fontSizes.md,
-    fontWeight: '600',
+    marginTop: spacing.md,
   },
 });
