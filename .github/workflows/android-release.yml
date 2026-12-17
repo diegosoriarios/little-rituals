@@ -114,6 +114,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default packages include the removed legacy "tools" package,
+          # which makes sdkmanager fail with "Failed to find package 'tools'".
+          packages: 'platform-tools'
 
       - name: Install Android platform, build tools, and NDK
         shell: bash
