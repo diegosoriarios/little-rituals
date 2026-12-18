@@ -424,5 +424,5 @@ if (shouldBuild) {
   writeFileSync(outputPath, buildMigration(ideas, retiredTexts), 'utf8');
 
   console.log(`\nWrote migration: supabase/migrations/${fileName}`);
-  console.log('Apply it with `npx supabase db push` (or paste into the SQL editor).');
+  console.log('Apply it with `npx supabase db push --remote` (or paste into the SQL editor).');
 }

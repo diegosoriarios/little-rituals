@@ -64,4 +64,4 @@ npm run library:build   # validate, then write supabase/migrations/<timestamp>_l
 
 `library:build` emits idempotent inserts keyed on normalised text, so existing
 rows from earlier migrations are skipped. Apply the migration with
-`npx supabase db push` or by pasting it into the Supabase SQL editor.
+`npx supabase db push --remote` or by pasting it into the Supabase SQL editor.

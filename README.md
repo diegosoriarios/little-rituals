@@ -19,7 +19,7 @@ EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-Backend migrations live in `supabase/migrations/`. Domain documentation and ADRs live in `docs/`.
+Backend migrations live in `supabase/migrations/`. Apply them to the hosted project with `npx supabase db push --remote` (always pass `--remote` for hosted Supabase commands) or by pasting them into the Supabase SQL editor. Domain documentation and ADRs live in `docs/`.
 Curated prompt content lives in `content/library-ideas.json` (see `content/README.md`).
 
 ## Web / PWA (iPhone without an Apple account)
@@ -32,11 +32,30 @@ This exports the Expo web app to `dist/`, injects PWA/iOS home-screen metadata, 
 
 Deploy `dist/` to Cloudflare Pages:
 
+- Project name: `little-rituals` (production branch `main`)
 - Framework preset: none
 - Build command: `npm run build:web`
 - Output directory: `dist`
+- Node.js 22
+- Environment variables: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (public anon/publishable key only; never the service-role key)
 
-On iPhone, open the HTTPS URL in Safari, tap Share, then **Add to Home Screen**. The app launches standalone from the home screen. Push notifications are not available in the PWA yet.
+Create the Pages project once, then add these GitHub Actions secrets:
+
+```bash
+npx wrangler pages project create little-rituals --production-branch main
+gh secret set CLOUDFLARE_API_TOKEN
+gh secret set CLOUDFLARE_ACCOUNT_ID
+```
+
+The existing `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` repository secrets are reused. `.github/workflows/web-deploy.yml` builds and deploys on every push to `main` and can also be run manually with `workflow_dispatch`. For a manual/debug deploy from a local build:
+
+```bash
+npx wrangler pages deploy dist --project-name little-rituals --branch main
+```
+
+In Supabase **Authentication → URL Configuration**, set the production Pages origin (`https://little-rituals.pages.dev` or a custom domain) as the Site URL and add it to the redirect URLs.
+
+On iPhone, open the HTTPS URL in Safari, tap Share, then **Add to Home Screen**. The app launches standalone from the home screen. Service workers require HTTPS; offline support covers the app shell only, not Supabase data. Push notifications are not available in the PWA yet.
 
 ## Admin screen
 
