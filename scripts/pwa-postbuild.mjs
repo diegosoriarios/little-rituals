@@ -37,7 +37,15 @@ const headTags = `
     <script>
       if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js').catch(function () {});
+          var hadController = !!navigator.serviceWorker.controller;
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (hadController) {
+              window.location.reload();
+            }
+          });
+          navigator.serviceWorker
+            .register('/sw.js', { updateViaCache: 'none' })
+            .catch(function () {});
         });
       }
     </script>

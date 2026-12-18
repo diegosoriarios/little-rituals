@@ -1,6 +1,6 @@
 /* Little Rituals PWA service worker: app-shell cache for offline launch. */
 
-const CACHE_NAME = 'little-rituals-v1';
+const CACHE_NAME = 'little-rituals-v2';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -8,6 +8,13 @@ const APP_SHELL = [
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
 ];
+
+const OFFLINE_RESPONSE = () =>
+  new Response('Offline', {
+    status: 503,
+    statusText: 'Offline',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -47,29 +54,50 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put('/', copy))
+              .catch(() => {});
+          }
           return response;
         })
-        .catch(() => caches.match('/').then((cached) => cached ?? Response.error())),
+        .catch(() =>
+          caches
+            .match('/')
+            .then((cached) => cached ?? OFFLINE_RESPONSE())
+            .catch(() => OFFLINE_RESPONSE()),
+        ),
     );
     return;
   }
 
   // Static assets: cache first, then network (hashed Expo bundles are immutable).
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) {
-        return cached;
-      }
-
-      return fetch(request).then((response) => {
-        if (response.ok && (url.pathname.startsWith('/_expo/') || url.pathname.startsWith('/assets/'))) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    caches
+      .match(request)
+      .then((cached) => {
+        if (cached) {
+          return cached;
         }
-        return response;
-      });
-    }),
+
+        return fetch(request)
+          .then((response) => {
+            if (
+              response.ok &&
+              (url.pathname.startsWith('/_expo/') || url.pathname.startsWith('/assets/'))
+            ) {
+              const copy = response.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(request, copy))
+                .catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => OFFLINE_RESPONSE());
+      })
+      .catch(() => OFFLINE_RESPONSE()),
   );
 });
