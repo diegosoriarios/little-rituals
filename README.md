@@ -48,6 +48,21 @@ select id from auth.users where email = 'you@example.com'
 on conflict (user_id) do nothing;
 ```
 
+You can also use your user ID from **Authentication → Users**:
+
+```sql
+insert into public.admin_users (user_id)
+values ('<your-auth-user-id>')
+on conflict (user_id) do nothing;
+```
+
+Reload the app after changing admin access so `am_i_admin()` refreshes; Settings then shows **Open admin →**. To revoke access:
+
+```sql
+delete from public.admin_users
+where user_id = '<your-auth-user-id>';
+```
+
 The `/admin` screen (linked from the Together tab for admins) lists couples, assigns library ideas to either partner (overrides consent limits), adjusts points/streak with an audit trail, and shows client error logs.
 
 ## Live smoke test

@@ -37,6 +37,15 @@ editing the JSON you generate a SQL migration and push it.
 - Avoid explicit descriptions so the library stays store-safe; rely on tone and
   suggestion for `sexy` / `verySexy`.
 - One idea per entry; no duplicate text (case/whitespace-insensitive).
+- Avoid similar core actions, not just identical wording. `npm run library:check`
+  runs a lexical similarity scan and action-signature checks; fix any reported
+  pair or rewrite one idea into a distinct action.
+
+When an idea is replaced or removed, add its old text to
+`content/library-retired.json`. The retired text must not remain in
+`library-ideas.json`; `npm run library:build` generates a migration that
+deactivates matching `public.library_tasks` rows before inserting the current
+ideas.
 
 ## Coverage targets
 
@@ -49,7 +58,7 @@ The check script warns below these soft targets:
 ## Commands
 
 ```bash
-npm run library:check   # validate + print coverage report
+npm run library:check   # validate, similarity check, and print coverage report
 npm run library:build   # validate, then write supabase/migrations/<timestamp>_library_seed_ideas.sql
 ```
 

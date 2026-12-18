@@ -48,10 +48,10 @@
     "actTags": ["words", "quality_time"]
   },
   {
-    "text": "Put on a song you both like and ask your partner for a slow dance.",
+    "text": "Ask your partner to teach you one dance step and practice it slowly together.",
     "intensity": "sexy",
     "primaryActTag": "dance",
-    "actTags": ["dance", "touch"]
+    "actTags": ["dance", "play", "quality_time"]
   },
   {
     "text": "Whisper one thing you find attractive about your partner.",
@@ -78,10 +78,10 @@
     "actTags": ["kissing", "intimacy"]
   },
   {
-    "text": "Plan a distraction-free evening and let your partner set the pace.",
+    "text": "Take turns asking three intimate questions you have never asked before, without interrupting.",
     "intensity": "verySexy",
-    "primaryActTag": "intimacy",
-    "actTags": ["intimacy", "quality_time"]
+    "primaryActTag": "quality_time",
+    "actTags": ["quality_time", "intimacy", "words"]
   },
   {
     "text": "Share one private fantasy you would both enjoy, with no pressure to act on it.",
@@ -90,10 +90,10 @@
     "actTags": ["intimacy", "words"]
   },
   {
-    "text": "Set aside twenty minutes for slow, unhurried intimacy and check in with each other.",
+    "text": "Record a private voice note describing what you want later and let your partner listen alone.",
     "intensity": "verySexy",
-    "primaryActTag": "intimacy",
-    "actTags": ["intimacy", "touch"]
+    "primaryActTag": "notes",
+    "actTags": ["notes", "words", "intimacy"]
   },
   {
     "text": "Perform a dramatic one-minute weather report about your partner's mood today.",
@@ -156,13 +156,13 @@
     "actTags": ["play", "humor"]
   },
   {
-    "text": "Hide a sticky note with one thing you love about your partner where they will find it today.",
+    "text": "Play I-spy from the sofa using only tiny details around your home.",
     "intensity": "cute",
-    "primaryActTag": "notes",
-    "actTags": ["notes", "words", "romance"]
+    "primaryActTag": "play",
+    "actTags": ["play", "words"]
   },
   {
-    "text": "Make your partner their favorite warm drink and sit down for a ten-minute phone-free catch-up.",
+    "text": "Take a five-minute walk together after dinner and each point out one thing you notice.",
     "intensity": "cute",
     "primaryActTag": "quality_time",
     "actTags": ["quality_time", "words", "romance"]
@@ -192,10 +192,10 @@
     "actTags": ["romance", "words", "quality_time"]
   },
   {
-    "text": "Give your partner three specific compliments: one about how they look and two about who they are.",
+    "text": "Invent a new word for a tiny habit of your partner and use it together all day.",
     "intensity": "cute",
     "primaryActTag": "words",
-    "actTags": ["words", "romance"]
+    "actTags": ["words", "play", "humor"]
   },
   {
     "text": "Leave your partner a tiny handwritten coupon for one favor they can redeem today.",
@@ -222,22 +222,22 @@
     "actTags": ["dance", "touch", "romance"]
   },
   {
-    "text": "Whisper three things you find irresistible about your partner.",
+    "text": "Read your partner a short romantic passage and tell them what it made you think of.",
     "intensity": "sexy",
     "primaryActTag": "words",
-    "actTags": ["words", "romance"]
+    "actTags": ["words", "romance", "quality_time"]
   },
   {
-    "text": "Offer your partner a slow shoulder and neck massage in dim light.",
+    "text": "Trace a letter on your partner's back and have them guess it.",
     "intensity": "sexy",
     "primaryActTag": "touch",
-    "actTags": ["touch", "romance", "quality_time"]
+    "actTags": ["touch", "play", "intimacy"]
   },
   {
-    "text": "Ask your partner for a kiss and let it last a little longer than usual.",
+    "text": "Challenge your partner to a staring contest where the first to blink gets a kiss.",
     "intensity": "sexy",
-    "primaryActTag": "kissing",
-    "actTags": ["kissing", "touch", "romance"]
+    "primaryActTag": "play",
+    "actTags": ["play", "kissing", "humor"]
   },
   {
     "text": "Tell your partner about a moment in your relationship when you felt especially attracted to them.",
@@ -282,16 +282,16 @@
     "actTags": ["intimacy", "touch", "words"]
   },
   {
-    "text": "Share one fantasy you would both enjoy exploring, with no expectation to act on it tonight.",
+    "text": "Play a flirty \"would you rather\" game with daring options and no wrong answers.",
     "intensity": "verySexy",
-    "primaryActTag": "intimacy",
-    "actTags": ["intimacy", "words"]
+    "primaryActTag": "play",
+    "actTags": ["play", "words", "intimacy"]
   },
   {
-    "text": "Ask your partner for a slow kiss and let them set the pace.",
+    "text": "Take turns blindfolded guiding the other's hands to a place they enjoy being touched.",
     "intensity": "verySexy",
-    "primaryActTag": "kissing",
-    "actTags": ["kissing", "touch", "intimacy"]
+    "primaryActTag": "play",
+    "actTags": ["play", "touch", "intimacy"]
   },
   {
     "text": "Give your partner a full-body massage with their favorite oil and check in as you go.",
@@ -324,10 +324,10 @@
     "actTags": ["words", "intimacy"]
   },
   {
-    "text": "Trade a five-minute massage with no destination, focusing only on what feels good for each of you.",
+    "text": "Lie side by side and trace slow patterns on each other's arms with a silk scarf.",
     "intensity": "verySexy",
     "primaryActTag": "touch",
-    "actTags": ["touch", "intimacy"]
+    "actTags": ["touch", "play", "intimacy"]
   },
   {
     "text": "Spend ten minutes kissing and checking in with each other — pause anytime and say what you enjoy.",
@@ -354,16 +354,16 @@
     "actTags": ["words", "humor", "play"]
   },
   {
-    "text": "Challenge your partner to a best-worst dance move contest in the living room.",
+    "text": "Invent and name a dance move after your partner, then make them learn it.",
     "intensity": "funny",
     "primaryActTag": "dance",
     "actTags": ["dance", "play", "humor"]
   },
   {
-    "text": "Send your partner a voice note in the style of a sports commentator narrating your morning.",
+    "text": "Make a paper-bag puppet of your partner's morning face and introduce it at breakfast.",
     "intensity": "funny",
-    "primaryActTag": "humor",
-    "actTags": ["humor", "words", "play"]
+    "primaryActTag": "play",
+    "actTags": ["play", "humor", "words"]
   },
   {
     "text": "Write a mock newspaper headline about something tiny your partner did today.",
@@ -408,46 +408,46 @@
     "actTags": ["play", "quality_time", "romance"]
   },
   {
-    "text": "Give your partner a ten-minute back massage with no goal except relaxing them.",
+    "text": "Play a two-minute game of footsie under the table while you eat.",
     "intensity": "sexy",
-    "primaryActTag": "touch",
-    "actTags": ["touch", "romance", "quality_time"]
+    "primaryActTag": "play",
+    "actTags": ["play", "touch", "romance"]
   },
   {
-    "text": "Ask your partner if you can give them one slow kiss, then take your time.",
+    "text": "Ask your partner to close their eyes and guess where you are about to kiss them.",
     "intensity": "sexy",
     "primaryActTag": "kissing",
-    "actTags": ["kissing", "touch", "romance"]
+    "actTags": ["kissing", "play", "touch"]
   },
   {
-    "text": "Play a song that makes you want to move closer and ask your partner to join you for a slow dance.",
+    "text": "Rest your foreheads together for one minute and match each other's breathing.",
     "intensity": "sexy",
-    "primaryActTag": "dance",
-    "actTags": ["dance", "touch", "romance"]
+    "primaryActTag": "intimacy",
+    "actTags": ["intimacy", "touch", "quality_time"]
   },
   {
-    "text": "Leave a flirty note somewhere only your partner will find it before the evening.",
+    "text": "Start a shared notebook where each of you writes one flirty question a day.",
     "intensity": "sexy",
     "primaryActTag": "notes",
-    "actTags": ["notes", "romance", "words"]
+    "actTags": ["notes", "words", "romance"]
   },
   {
-    "text": "Plan a ten-minute \"no plans\" pause where you simply sit close and talk about whatever comes up.",
+    "text": "Share a candlelit snack while taking turns feeding each other.",
     "intensity": "sexy",
     "primaryActTag": "romance",
-    "actTags": ["romance", "touch", "quality_time"]
+    "actTags": ["romance", "play", "quality_time"]
   },
   {
-    "text": "Set a timer for ten minutes and spend it cuddling close with no phones in reach.",
+    "text": "Cook one recipe you have never tried together with music playing.",
     "intensity": "sexy",
-    "primaryActTag": "touch",
-    "actTags": ["touch", "intimacy", "quality_time"]
+    "primaryActTag": "quality_time",
+    "actTags": ["quality_time", "play", "romance"]
   },
   {
-    "text": "Set up a dimly lit room with a favorite playlist and ask your partner to join you for an unhurried evening.",
+    "text": "Mirror each other's slowest movements for two minutes, then let the touch linger.",
     "intensity": "verySexy",
-    "primaryActTag": "romance",
-    "actTags": ["romance", "intimacy", "dance"]
+    "primaryActTag": "intimacy",
+    "actTags": ["intimacy", "play", "touch"]
   },
   {
     "text": "Ask your partner to show you one place they love to be touched, and follow their lead.",
@@ -456,19 +456,19 @@
     "actTags": ["touch", "intimacy", "kissing"]
   },
   {
-    "text": "Slow dance in your bedroom to one full song and let the closeness set the mood.",
+    "text": "Choose outfits for each other and do a slow reveal with the lights low.",
     "intensity": "verySexy",
-    "primaryActTag": "dance",
-    "actTags": ["dance", "touch", "romance"]
+    "primaryActTag": "romance",
+    "actTags": ["romance", "play", "intimacy"]
   },
   {
-    "text": "Ask your partner for permission to kiss them slowly, then let the kiss linger for a full minute.",
+    "text": "Take a warm shower together and take turns washing each other's hair.",
     "intensity": "verySexy",
-    "primaryActTag": "kissing",
-    "actTags": ["kissing", "touch", "intimacy"]
+    "primaryActTag": "intimacy",
+    "actTags": ["intimacy", "touch", "romance"]
   },
   {
-    "text": "Tell your partner about a moment you felt deeply connected to them, then ask for one of their favorite memories of being close.",
+    "text": "Take turns finishing the sentence \"I feel closest to you when...\"",
     "intensity": "verySexy",
     "primaryActTag": "words",
     "actTags": ["words", "intimacy", "romance"]
