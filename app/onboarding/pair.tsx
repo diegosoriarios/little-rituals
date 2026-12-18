@@ -1,4 +1,3 @@
-import * as Linking from 'expo-linking';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -24,6 +23,7 @@ import {
   Title,
 } from '../../src/components/ui';
 import { reportError } from '../../src/lib/errors';
+import { buildInviteLink } from '../../src/lib/invite-links';
 import {
   clearPendingInvite,
   readPendingInvite,
@@ -45,10 +45,6 @@ const modeOptions = [
   { value: 'invite' as const, label: 'Invite Partner' },
   { value: 'code' as const, label: 'Enter Code' },
 ];
-
-function buildInviteLink(code: string): string {
-  return Linking.createURL('/onboarding/pair', { queryParams: { code } });
-}
 
 function expiryLabel(value: string): string {
   const time = new Date(value).getTime();

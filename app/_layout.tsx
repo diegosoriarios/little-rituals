@@ -11,8 +11,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { extractInviteCodeFromUrl } from '../src/lib/invite-links';
 import { savePendingInvite } from '../src/lib/pending-invite';
-import { isValidInviteCode, sanitizeInviteCode } from '../src/lib/validation';
 import { AppProvider } from '../src/providers/AppProvider';
 import { colors } from '../src/theme';
 
@@ -25,25 +25,10 @@ function PendingInviteListener() {
     let active = true;
 
     const handleUrl = (url: string | null) => {
-      if (!url) {
-        return;
-      }
+      const code = extractInviteCodeFromUrl(url);
 
-      try {
-        const parsed = Linking.parse(url);
-        const rawCode = parsed.queryParams?.code;
-        const value = Array.isArray(rawCode) ? rawCode[0] : rawCode;
-
-        if (typeof value !== 'string') {
-          return;
-        }
-
-        const code = sanitizeInviteCode(value);
-        if (isValidInviteCode(code)) {
-          void savePendingInvite(code);
-        }
-      } catch {
-        // Ignore malformed URLs; manual code entry still works.
+      if (code) {
+        void savePendingInvite(code);
       }
     };
 

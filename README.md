@@ -12,12 +12,15 @@ cp .env.example .env
 npm run start
 ```
 
-Set the Supabase project URL and public anon key in `.env`.
+Set the Supabase project URL, public anon key, and public web origin in `.env`.
 
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+EXPO_PUBLIC_WEB_URL=https://little-rituals.diegosrios.com
 ```
+
+`EXPO_PUBLIC_WEB_URL` is the public HTTPS origin used for invite links and QR codes. Both deploy workflows set it to `https://little-rituals.diegosrios.com`.
 
 Backend migrations live in `supabase/migrations/`. Apply them to the hosted project with `npx supabase db push --remote` (always pass `--remote` for hosted Supabase commands) or by pasting them into the Supabase SQL editor. Domain documentation and ADRs live in `docs/`.
 Curated prompt content lives in `content/library-ideas.json` (see `content/README.md`).
@@ -28,7 +31,7 @@ Curated prompt content lives in `content/library-ideas.json` (see `content/READM
 npm run build:web
 ```
 
-This exports the Expo web app to `dist/`, injects PWA/iOS home-screen metadata, and verifies the manifest, icons, service worker, and `_redirects`.
+This exports the Expo web app to `dist/`, injects PWA/iOS home-screen metadata, and verifies the manifest, icons, service worker, `_redirects`, and Android App Links file.
 
 Deploy `dist/` to Cloudflare Pages:
 
@@ -37,7 +40,8 @@ Deploy `dist/` to Cloudflare Pages:
 - Build command: `npm run build:web`
 - Output directory: `dist`
 - Node.js 22
-- Environment variables: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (public anon/publishable key only; never the service-role key)
+- Environment variables: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_WEB_URL` (public anon/publishable key only; never the service-role key)
+- Custom domain: `https://little-rituals.diegosrios.com` (HostGator DNS CNAME `little-rituals` → `little-rituals.pages.dev`)
 
 Create the Pages project once, then add these GitHub Actions secrets:
 
@@ -53,9 +57,38 @@ The existing `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` repo
 npx wrangler pages deploy dist --project-name little-rituals --branch main
 ```
 
-In Supabase **Authentication → URL Configuration**, set the production Pages origin (`https://little-rituals.pages.dev` or a custom domain) as the Site URL and add it to the redirect URLs.
+In Supabase **Authentication → URL Configuration**, set `https://little-rituals.diegosrios.com` as the Site URL and add it to the redirect URLs.
 
 On iPhone, open the HTTPS URL in Safari, tap Share, then **Add to Home Screen**. The app launches standalone from the home screen. Service workers require HTTPS; offline support covers the app shell only, not Supabase data. Push notifications are not available in the PWA yet.
+
+## Invite links, QR codes, and Android App Links
+
+Pairing invites always encode the canonical HTTPS URL:
+
+```text
+https://little-rituals.diegosrios.com/onboarding/pair?code=ABCDEF12
+```
+
+If the Android app is installed, Android App Links opens that URL directly in the app and preserves the invite code through onboarding and sign-in. Without the app, the web PWA opens the same route. The app only treats a `code` query parameter as an invite when the URL path is `/onboarding/pair`; auth callback URLs are ignored.
+
+- `app.json` declares the verified App Links intent filter for host `little-rituals.diegosrios.com` and path prefix `/onboarding/pair`.
+- `public/.well-known/assetlinks.json` is served at `https://little-rituals.diegosrios.com/.well-known/assetlinks.json` with package `com.littlerituals.app` and the release signing certificate SHA-256 fingerprint.
+- Keep the fingerprint in sync with the release keystore. If Google Play App Signing is added later, add the Play App Signing certificate fingerprint as an additional entry.
+- If the invite domain changes, update `EXPO_PUBLIC_WEB_URL`, `app.json`, the asset links host, and both deploy workflows together.
+
+To inspect the release certificate fingerprint:
+
+```bash
+apksigner verify --print-certs little-rituals-vX.Y.Z.apk
+```
+
+Verify App Links after installing a matching signed release APK:
+
+```bash
+adb shell pm get-app-links com.littlerituals.app
+adb shell am start -a android.intent.action.VIEW \
+  -d "https://little-rituals.diegosrios.com/onboarding/pair?code=ABCDEF12"
+```
 
 ## Admin screen
 

@@ -14,6 +14,23 @@
     "android": {
       "package": "com.littlerituals.app",
       "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "little-rituals.diegosrios.com",
+              "pathPrefix": "/onboarding/pair"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FF6E6C",
         "foregroundImage": "./assets/android-icon-foreground.png",

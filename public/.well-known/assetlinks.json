@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.littlerituals.app",
+      "sha256_cert_fingerprints": [
+        "81:04:BD:6B:36:F3:0F:4B:6A:F3:E0:06:34:BD:3F:25:63:0F:14:9B:26:41:9F:EF:58:2F:63:C7:A9:42:BC:4E"
+      ]
+    }
+  }
+]

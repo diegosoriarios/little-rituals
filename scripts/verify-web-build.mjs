@@ -18,6 +18,7 @@ const requiredFiles = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
+  '.well-known/assetlinks.json',
 ];
 
 let failed = false;
@@ -42,8 +43,51 @@ if (!failed) {
   }
 }
 
+if (!failed) {
+  try {
+    const appConfig = JSON.parse(readFileSync(resolve(ROOT, 'app.json'), 'utf8'));
+    const expectedPackage = appConfig.expo?.android?.package;
+    const assetLinks = JSON.parse(
+      readFileSync(resolve(DIST, '.well-known/assetlinks.json'), 'utf8'),
+    );
+    const fingerprintPattern = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+    const matchingTarget = Array.isArray(assetLinks)
+      ? assetLinks.find(
+          (entry) =>
+            entry?.target?.namespace === 'android_app' &&
+            entry?.target?.package_name === expectedPackage &&
+            Array.isArray(entry?.relation) &&
+            entry.relation.includes('delegate_permission/common.handle_all_urls'),
+        )
+      : null;
+
+    if (!matchingTarget) {
+      console.error(
+        'dist/.well-known/assetlinks.json is missing a matching Android App Links target.',
+      );
+      failed = true;
+    } else if (
+      !Array.isArray(matchingTarget.target.sha256_cert_fingerprints) ||
+      matchingTarget.target.sha256_cert_fingerprints.length === 0 ||
+      !matchingTarget.target.sha256_cert_fingerprints.every(
+        (fingerprint) => typeof fingerprint === 'string' && fingerprintPattern.test(fingerprint),
+      )
+    ) {
+      console.error(
+        'dist/.well-known/assetlinks.json must contain at least one valid SHA-256 fingerprint.',
+      );
+      failed = true;
+    }
+  } catch (error) {
+    console.error(`Could not validate dist/.well-known/assetlinks.json: ${error.message}`);
+    failed = true;
+  }
+}
+
 if (failed) {
   process.exit(1);
 }
 
-console.log('Web build verified: PWA manifest, icons, service worker, and _redirects are present.');
+console.log(
+  'Web build verified: PWA manifest, icons, service worker, _redirects, and Android App Links are present.',
+);
