@@ -14,7 +14,7 @@ import {
   Subtitle,
   Title,
 } from '../../src/components/ui';
-import { errorMessage } from '../../src/lib/errors';
+import { reportError } from '../../src/lib/errors';
 import { sanitizeDigits } from '../../src/lib/validation';
 import { useApp } from '../../src/providers/AppProvider';
 import {
@@ -93,7 +93,7 @@ export default function RewardsScreen() {
     loadRewards()
       .catch((caught) => {
         if (active) {
-          setError(errorMessage(caught));
+          setError(reportError(caught));
         }
       })
       .finally(() => {
@@ -169,7 +169,7 @@ export default function RewardsScreen() {
       setShowAddForm(false);
       await loadRewards();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }
@@ -209,7 +209,7 @@ export default function RewardsScreen() {
       cancelEdit();
       await loadRewards();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }
@@ -226,7 +226,7 @@ export default function RewardsScreen() {
       }
       await loadRewards();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }
@@ -239,7 +239,7 @@ export default function RewardsScreen() {
       await redeemReward(rewardId);
       await Promise.all([refresh(), loadRewards()]);
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }

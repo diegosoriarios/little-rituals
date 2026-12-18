@@ -44,7 +44,14 @@ const knownMessages: Record<string, string> = {
   'Password should be at least': 'Use a password with at least 8 characters.',
   'Unable to validate email address': 'Enter a valid email address.',
   'Failed to fetch': 'Could not reach the server. Check your connection and try again.',
+  forbidden: 'This area is only available to the app admin.',
+  library_task_not_found: 'That library idea could not be found.',
+  invalid_delta: 'Enter a non-zero whole number for the points change.',
+  invalid_streak: 'Enter a streak between 0 and 100000.',
+  error_log_rate_limited: 'Too many errors were reported just now.',
 };
+
+import { logClientError } from './error-logging';
 
 export function errorMessage(error: unknown): string {
   const raw =
@@ -63,4 +70,11 @@ export function errorMessage(error: unknown): string {
   }
 
   return raw || 'Something went wrong. Please try again.';
+}
+
+// Converts an error to a user-facing message and reports it to the admin error
+// log. Use in catch blocks instead of calling errorMessage directly.
+export function reportError(error: unknown): string {
+  logClientError(error);
+  return errorMessage(error);
 }

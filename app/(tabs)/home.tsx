@@ -17,7 +17,7 @@ import {
   intensityBadgeColors,
   intensityLabel,
 } from '../../src/components/ui';
-import { errorMessage } from '../../src/lib/errors';
+import { reportError } from '../../src/lib/errors';
 import { useApp } from '../../src/providers/AppProvider';
 import { fetchOwnRatings, rateTask } from '../../src/services/ratings';
 import {
@@ -200,7 +200,7 @@ export default function HomeScreen() {
       reloadBoard()
         .catch((caught) => {
           if (active) {
-            setError(errorMessage(caught));
+            setError(reportError(caught));
           }
         })
         .finally(() => {
@@ -314,7 +314,7 @@ export default function HomeScreen() {
       await refresh();
       await reloadBoard();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }
@@ -327,7 +327,7 @@ export default function HomeScreen() {
       const result = await rateTask(taskId, value);
       setRatings((current) => ({ ...current, [taskId]: result.value }));
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setRatingAction(null);
     }

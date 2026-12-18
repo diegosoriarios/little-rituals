@@ -15,7 +15,7 @@ import {
   intensityBackground,
   intensityLabel,
 } from '../../src/components/ui';
-import { errorMessage } from '../../src/lib/errors';
+import { reportError } from '../../src/lib/errors';
 import { useApp } from '../../src/providers/AppProvider';
 import { fetchVetoCooldowns } from '../../src/services/cooldowns';
 import {
@@ -59,7 +59,7 @@ function formatLabel(value: string): string {
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { profile, couple, memberProfiles, refresh, signOut } = useApp();
+  const { profile, couple, memberProfiles, isAdmin, refresh, signOut } = useApp();
   const [entries, setEntries] = useState<NoListEntryRow[]>([]);
   const [tags, setTags] = useState<ActTagRow[]>([]);
   const [cooldowns, setCooldowns] = useState<VetoCooldownRow[]>([]);
@@ -109,7 +109,7 @@ export default function SettingsScreen() {
     loadNoList()
       .catch((caught) => {
         if (active) {
-          setError(errorMessage(caught));
+          setError(reportError(caught));
         }
       })
       .finally(() => {
@@ -176,7 +176,7 @@ export default function SettingsScreen() {
       await refresh();
       await loadNoList();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }
@@ -204,7 +204,7 @@ export default function SettingsScreen() {
       setShowAddForm(false);
       await loadNoList();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }
@@ -217,7 +217,7 @@ export default function SettingsScreen() {
       await removeNoListEntry(entryId);
       await loadNoList();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setActing(null);
     }
@@ -237,7 +237,7 @@ export default function SettingsScreen() {
       }
       await refresh();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setCoupleAction(null);
     }
@@ -249,7 +249,7 @@ export default function SettingsScreen() {
     try {
       await signOut();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
       setSigningOut(false);
     }
   };
@@ -311,6 +311,18 @@ export default function SettingsScreen() {
       <InlineError message={error} />
 
       <View style={styles.bodyArea}>
+      {isAdmin ? (
+        <Card>
+          <View style={styles.cardHeader}>
+            <Text style={styles.cardTitle}>Admin</Text>
+            <Badge label="Owner" background={colors.canvas.sun} />
+          </View>
+          <Text style={styles.infoValue}>
+            Manage couples, assign ideas, adjust scores, and review error logs.
+          </Text>
+          <Button label="Open admin →" onPress={() => router.push('/admin')} small />
+        </Card>
+      ) : null}
       <Card>
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Intensity ceiling</Text>

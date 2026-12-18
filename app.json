@@ -24,7 +24,12 @@
     },
     "web": {
       "bundler": "metro",
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Little Rituals",
+      "shortName": "Rituals",
+      "themeColor": "#FF6E6C",
+      "backgroundColor": "#FFF8EE"
     },
     "plugins": [
       "expo-router",

@@ -13,7 +13,7 @@ import {
   Title,
 } from '../../src/components/ui';
 import { formatDateValue, isAdultBirthDate } from '../../src/lib/dates';
-import { errorMessage } from '../../src/lib/errors';
+import { reportError } from '../../src/lib/errors';
 import { useApp } from '../../src/providers/AppProvider';
 import { completeProfile } from '../../src/services/couple';
 import { colors, fonts, spacing } from '../../src/theme';
@@ -77,7 +77,7 @@ export default function ProfileSetupScreen() {
       await completeProfile(name, date, intensityMax);
       await refresh();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setBusy(false);
     }
@@ -89,7 +89,7 @@ export default function ProfileSetupScreen() {
     try {
       await signOut();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
       setSigningOut(false);
     }
   };

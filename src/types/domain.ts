@@ -36,7 +36,8 @@ export type LedgerReason =
   | 'youPick'
   | 'themePack'
   | 'rewardRedemption'
-  | 'submissionBonus';
+  | 'submissionBonus'
+  | 'adminAdjustment';
 
 export interface Member {
   id: string;

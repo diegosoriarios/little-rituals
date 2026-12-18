@@ -641,10 +641,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   screenContent: {
+    alignSelf: 'center',
     flexGrow: 1,
+    maxWidth: 520,
     paddingHorizontal: 22,
     paddingTop: 18,
     paddingBottom: 22,
+    width: '100%',
   },
   title: {
     color: colors.ink,

@@ -12,7 +12,7 @@ import {
   Subtitle,
   Title,
 } from '../src/components/ui';
-import { errorMessage } from '../src/lib/errors';
+import { reportError } from '../src/lib/errors';
 import { isValidEmail } from '../src/lib/validation';
 import { useApp } from '../src/providers/AppProvider';
 import { signInWithEmail } from '../src/services/auth';
@@ -48,7 +48,7 @@ export default function SignInScreen() {
     try {
       await signInWithEmail(trimmedEmail, password);
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setBusy(false);
     }

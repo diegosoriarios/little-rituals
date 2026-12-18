@@ -1,7 +1,15 @@
 import * as Linking from 'expo-linking';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import {
@@ -15,7 +23,7 @@ import {
   Subtitle,
   Title,
 } from '../../src/components/ui';
-import { errorMessage } from '../../src/lib/errors';
+import { reportError } from '../../src/lib/errors';
 import {
   clearPendingInvite,
   readPendingInvite,
@@ -58,6 +66,7 @@ export default function PairSetupScreen() {
   const [invite, setInvite] = useState<InviteCode | null>(null);
   const [enteredCode, setEnteredCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
   const [mode, setMode] = useState<PairMode>('invite');
   const rawRouteCode = Array.isArray(params.code) ? params.code[0] : params.code;
@@ -115,7 +124,7 @@ export default function PairSetupScreen() {
       const nextInvite = await createPairingInvite();
       setInvite(nextInvite);
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setBusyAction(null);
     }
@@ -129,11 +138,19 @@ export default function PairSetupScreen() {
     setError(null);
     try {
       const link = buildInviteLink(invite.code);
-      await Share.share({
-        message: `Join me on Little Rituals with code ${invite.code} or open ${link}. It expires in 24 hours.`,
-      });
+      const message = `Join me on Little Rituals with code ${invite.code} or open ${link}. It expires in 24 hours.`;
+
+      if (Platform.OS === 'web') {
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(message);
+        }
+        setNotice('Invite message copied to your clipboard.');
+        return;
+      }
+
+      await Share.share({ message });
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     }
   };
 
@@ -153,7 +170,7 @@ export default function PairSetupScreen() {
       await clearPendingInvite();
       await refresh();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setBusyAction(null);
     }
@@ -172,7 +189,7 @@ export default function PairSetupScreen() {
     try {
       await signOut();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
       setBusyAction(null);
     }
   };
@@ -199,6 +216,7 @@ export default function PairSetupScreen() {
         />
 
         <InlineError message={error} />
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
         {mode === 'invite' ? (
           <Card contentStyle={styles.inviteCard}>
@@ -356,6 +374,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.md,
     padding: 12,
+  },
+  notice: {
+    color: colors.success,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    textAlign: 'center',
   },
   expiry: {
     color: colors.inkMuted,

@@ -20,6 +20,45 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
 Backend migrations live in `supabase/migrations/`. Domain documentation and ADRs live in `docs/`.
+Curated prompt content lives in `content/library-ideas.json` (see `content/README.md`).
+
+## Web / PWA (iPhone without an Apple account)
+
+```bash
+npm run build:web
+```
+
+This exports the Expo web app to `dist/`, injects PWA/iOS home-screen metadata, and verifies the manifest, icons, service worker, and `_redirects`.
+
+Deploy `dist/` to Cloudflare Pages:
+
+- Framework preset: none
+- Build command: `npm run build:web`
+- Output directory: `dist`
+
+On iPhone, open the HTTPS URL in Safari, tap Share, then **Add to Home Screen**. The app launches standalone from the home screen. Push notifications are not available in the PWA yet.
+
+## Admin screen
+
+The admin area is visible only to accounts listed in `public.admin_users`. Bootstrap your own account once in the SQL editor after signing up in the app:
+
+```sql
+insert into public.admin_users (user_id)
+select id from auth.users where email = 'you@example.com'
+on conflict (user_id) do nothing;
+```
+
+The `/admin` screen (linked from the Together tab for admins) lists couples, assigns library ideas to either partner (overrides consent limits), adjusts points/streak with an audit trail, and shows client error logs.
+
+## Live smoke test
+
+With `.env` filled in, run:
+
+```bash
+npm run smoke:live
+```
+
+`SUPABASE_SERVICE_ROLE_KEY` is optional; when present it enables admin/paid-plan checks, pre-confirmed test users, and automatic cleanup of test data. Only run against a disposable dev project.
 
 ## Android APK Releases
 

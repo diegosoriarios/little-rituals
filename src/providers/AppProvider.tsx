@@ -11,7 +11,8 @@ import {
 import type { Session } from '@supabase/supabase-js';
 
 import { supabase } from '../lib/supabase';
-import { errorMessage } from '../lib/errors';
+import { installGlobalErrorLogging } from '../lib/error-logging';
+import { reportError } from '../lib/errors';
 import { fetchActiveCouple, fetchProfile } from '../services/app-data';
 import type { CoupleMemberRow, CoupleRow, ProfileRow } from '../types/database';
 
@@ -22,6 +23,7 @@ interface AppContextValue {
   couple: CoupleRow | null;
   coupleMembers: CoupleMemberRow[];
   memberProfiles: ProfileRow[];
+  isAdmin: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -37,6 +39,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [couple, setCouple] = useState<CoupleRow | null>(null);
   const [coupleMembers, setCoupleMembers] = useState<CoupleMemberRow[]>([]);
   const [memberProfiles, setMemberProfiles] = useState<ProfileRow[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const requestId = useRef(0);
@@ -52,6 +55,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCouple(null);
       setCoupleMembers([]);
       setMemberProfiles([]);
+      setIsAdmin(false);
       return;
     }
 
@@ -63,6 +67,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       setProfile(nextProfile);
+
+      const { data: adminFlag } = await supabase.rpc('am_i_admin');
+
+      if (isStale()) {
+        return;
+      }
+
+      setIsAdmin(adminFlag === true);
 
       if (!nextProfile) {
         setCouple(null);
@@ -82,9 +94,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setMemberProfiles(activeCouple?.profiles ?? []);
     } catch (caught) {
       if (!isStale()) {
-        setError(errorMessage(caught));
+        setError(reportError(caught));
       }
     }
+  }, []);
+
+  useEffect(() => {
+    installGlobalErrorLogging();
   }, []);
 
   useEffect(() => {
@@ -96,7 +112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       if (sessionError) {
-        setSessionError(errorMessage(sessionError));
+        setSessionError(reportError(sessionError));
         setSessionReady(true);
         return;
       }
@@ -148,7 +164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const { data, error: sessionError } = await supabase.auth.getSession();
 
       if (sessionError) {
-        setSessionError(errorMessage(sessionError));
+        setSessionError(reportError(sessionError));
         return;
       }
 
@@ -182,6 +198,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       couple,
       coupleMembers,
       memberProfiles,
+      isAdmin,
       error: visibleError,
       refresh,
       signOut,
@@ -193,6 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       couple,
       coupleMembers,
       memberProfiles,
+      isAdmin,
       visibleError,
       refresh,
       signOut,

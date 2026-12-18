@@ -13,7 +13,7 @@ import {
   Subtitle,
   Title,
 } from '../src/components/ui';
-import { errorMessage } from '../src/lib/errors';
+import { reportError } from '../src/lib/errors';
 import { isValidEmail } from '../src/lib/validation';
 import { useApp } from '../src/providers/AppProvider';
 import { signUpWithEmail } from '../src/services/auth';
@@ -60,7 +60,7 @@ export default function SignUpScreen() {
         setNotice('Check your email to confirm your account, then sign in.');
       }
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(reportError(caught));
     } finally {
       setBusy(false);
     }
