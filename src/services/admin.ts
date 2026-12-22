@@ -33,6 +33,10 @@ export interface AdminTask {
   status: TaskStatus;
   invalidationReason: string | null;
   adminOverride: boolean;
+  archetype: string | null;
+  setting: 'private' | 'semi-private' | 'public-safe';
+  explicit: boolean;
+  flags: string[];
   createdAt: string;
   resolvedAt: string | null;
 }
@@ -86,6 +90,17 @@ export interface AdminLibraryTask {
   intensity: IntensityTier;
   primary_act_tag: string;
   act_tags: string[];
+  archetype: string | null;
+  setting: 'private' | 'semi-private' | 'public-safe';
+  explicit: boolean;
+  flags: string[];
+}
+
+export interface AdminFeatureFlag {
+  key: string;
+  enabled: boolean;
+  description: string;
+  updated_at: string;
 }
 
 export interface AdminErrorLog {
@@ -153,7 +168,7 @@ export async function adminGetCouple(coupleId: string): Promise<AdminCoupleDetai
 export async function adminFetchLibraryTasks(): Promise<AdminLibraryTask[]> {
   const { data, error } = await supabase
     .from('library_tasks')
-    .select('id, text, intensity, primary_act_tag, act_tags')
+    .select('id, text, intensity, primary_act_tag, act_tags, archetype, setting, explicit, flags')
     .eq('active', true)
     .order('intensity', { ascending: true })
     .order('text', { ascending: true });
@@ -247,6 +262,43 @@ export async function adminListErrors(limit = 200): Promise<AdminErrorLog[]> {
   }
 
   return (unwrap<AdminErrorLog[]>(data) ?? []) as AdminErrorLog[];
+}
+
+export async function adminListFeatureFlags(): Promise<AdminFeatureFlag[]> {
+  const { data, error } = await supabase.rpc('admin_list_feature_flags');
+
+  if (error) {
+    throw error;
+  }
+
+  return (unwrap<AdminFeatureFlag[]>(data) ?? []) as AdminFeatureFlag[];
+}
+
+export async function adminSetFeatureFlag(
+  key: string,
+  enabled: boolean,
+): Promise<{ ok: true; key: string; enabled: boolean; invalidated: number }> {
+  const { data, error } = await supabase.rpc('admin_set_feature_flag', {
+    p_key: key,
+    p_enabled: enabled,
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  const result = unwrap<{
+    ok: true;
+    key: string;
+    enabled: boolean;
+    invalidated: number;
+  }>(data);
+
+  if (!result || result.ok !== true) {
+    throw new Error('invalid_response');
+  }
+
+  return result;
 }
 
 export async function adminClearErrors(before: string | null = null): Promise<number> {

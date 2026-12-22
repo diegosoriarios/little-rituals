@@ -1064,6 +1064,129 @@ async function main() {
         );
       });
 
+      await step('feature flags gate explicit categories and default off', async () => {
+        const flags = await rpc(users.A.client, 'admin_list_feature_flags');
+        assert(Array.isArray(flags) && flags.length >= 4, 'feature flags list missing');
+
+        const explicitFlags = flags.filter((flag) => flag.key.startsWith('content_'));
+        assert(
+          explicitFlags.every((flag) => flag.enabled === false),
+          'expected feature flags to default off on a fresh project',
+        );
+
+        await expectRpcError(
+          users.B.client,
+          'admin_set_feature_flag',
+          { p_key: 'content_explicit', p_enabled: true },
+          'forbidden',
+        );
+
+        const nudityTasks = await selectRows(
+          users.A.client,
+          'library_tasks',
+          'id, explicit, flags, setting, intensity',
+          (query) =>
+            query
+              .eq('active', true)
+              .eq('explicit', true)
+              .contains('flags', ['nudity'])
+              .limit(2),
+        );
+        assertEqual(nudityTasks.length, 2, 'explicit nudity library samples');
+
+        // Master off: explicit prompt cannot be assigned even by admin.
+        await expectRpcError(
+          users.A.client,
+          'admin_assign_task',
+          {
+            p_couple_id: state.couple1,
+            p_assignee_id: users.A.userId,
+            p_library_task_id: nudityTasks[0].id,
+          },
+          'feature_flag_disabled',
+        );
+
+        // Master on but category off: still blocked.
+        await rpc(users.A.client, 'admin_set_feature_flag', {
+          p_key: 'content_explicit',
+          p_enabled: true,
+        });
+        await expectRpcError(
+          users.A.client,
+          'admin_assign_task',
+          {
+            p_couple_id: state.couple1,
+            p_assignee_id: users.A.userId,
+            p_library_task_id: nudityTasks[0].id,
+          },
+          'feature_flag_disabled',
+        );
+
+        // Enable category: assignable and flagged on the task.
+        await rpc(users.A.client, 'admin_set_feature_flag', {
+          p_key: 'content_nudity',
+          p_enabled: true,
+        });
+
+        const assigned = await rpc(users.A.client, 'admin_assign_task', {
+          p_couple_id: state.couple1,
+          p_assignee_id: users.A.userId,
+          p_library_task_id: nudityTasks[0].id,
+        });
+        assertEqual(assigned.ok, true, 'assign explicit task ok');
+        assertEqual(assigned.task.explicit, true, 'assigned task explicit flag');
+        assertEqual(assigned.task.setting, 'private', 'assigned task setting');
+        assert(
+          Array.isArray(assigned.task.flags) && assigned.task.flags.includes('nudity'),
+          'assigned task flags missing nudity',
+        );
+
+        const detail = await rpc(users.A.client, 'admin_get_couple', {
+          p_couple_id: state.couple1,
+        });
+        const pending = detail.tasks.find((task) => task.id === assigned.task.id);
+        assert(pending?.explicit === true, 'detail task explicit flag missing');
+
+        // Disabling the flag invalidates the pending task.
+        const disabled = await rpc(users.A.client, 'admin_set_feature_flag', {
+          p_key: 'content_nudity',
+          p_enabled: false,
+        });
+        assert(disabled.invalidated >= 1, 'disabling flag did not invalidate pending task');
+
+        const invalidated = await getTask(users.A.client, assigned.task.id);
+        assertEqual(invalidated.status, 'invalidated', 'flagged task status after disable');
+        assertEqual(
+          invalidated.invalidation_reason,
+          'featureFlag',
+          'flagged task invalidation reason',
+        );
+      });
+
+      await step('admin can assign a public-safe prompt (non-explicit)', async () => {
+        const publicSafe = await selectRows(
+          users.A.client,
+          'library_tasks',
+          'id, setting, explicit, intensity',
+          (query) =>
+            query
+              .eq('active', true)
+              .eq('setting', 'public-safe')
+              .eq('explicit', false)
+              .limit(1),
+        );
+        assertEqual(publicSafe.length, 1, 'public-safe library sample');
+
+        const assigned = await rpc(users.A.client, 'admin_assign_task', {
+          p_couple_id: state.couple1,
+          p_assignee_id: users.B.userId,
+          p_library_task_id: publicSafe[0].id,
+        });
+        assertEqual(assigned.ok, true, 'assign public-safe task ok');
+        assertEqual(assigned.task.setting, 'public-safe', 'public-safe task setting');
+        assertEqual(assigned.task.explicit, false, 'public-safe task not explicit');
+      });
+
       await step('client errors are logged and readable only by admin', async () => {
         const loggedId = await rpc(users.B.client, 'log_client_error', {
           p_message: logMessage,
@@ -1117,6 +1240,13 @@ async function main() {
       if (users.A) {
         await admin.from('admin_audit_log').delete().eq('admin_id', users.A.userId);
       }
+
+      await admin.from('feature_flags').update({ enabled: false }).in('key', [
+        'content_explicit',
+        'content_nudity',
+        'content_flashing',
+        'content_recording_photos',
+      ]);
 
       await admin.from('client_error_logs').delete().ilike('message', `%${RUN_ID}%`);
 

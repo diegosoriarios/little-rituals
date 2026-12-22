@@ -28,23 +28,40 @@ import {
   adminGetCouple,
   adminListCouples,
   adminListErrors,
+  adminListFeatureFlags,
+  adminSetFeatureFlag,
   adminSetStreak,
   type AdminCoupleDetail,
   type AdminCoupleSummary,
   type AdminErrorLog,
+  type AdminFeatureFlag,
   type AdminLibraryTask,
 } from '../src/services/admin';
 import { colors, fonts, radii, spacing } from '../src/theme';
 import { intensityLevels } from '../src/types/domain';
 import type { IntensityTier } from '../src/types/domain';
 
-type AdminSection = 'couples' | 'errors';
+type AdminSection = 'couples' | 'errors' | 'flags';
 type TierFilter = 'all' | IntensityTier;
 
 const sectionOptions = [
   { value: 'couples' as const, label: 'Couples' },
-  { value: 'errors' as const, label: 'Error logs' },
+  { value: 'errors' as const, label: 'Errors' },
+  { value: 'flags' as const, label: 'Flags' },
 ];
+
+const flagShortLabels: Record<string, string> = {
+  content_explicit: 'Explicit (master)',
+  content_nudity: 'Nudity',
+  content_flashing: 'Flashing',
+  content_recording_photos: 'Recording/photos',
+};
+
+const flagBadgeLabels: Record<string, string> = {
+  nudity: 'Nudity',
+  flashing: 'Flashing',
+  recording_photos: 'Recording/photos',
+};
 
 const tierOptions: { value: TierFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -103,6 +120,9 @@ export default function AdminScreen() {
   const [expandedErrorId, setExpandedErrorId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
+  const [featureFlags, setFeatureFlags] = useState<AdminFeatureFlag[]>([]);
+  const [loadingFlags, setLoadingFlags] = useState(false);
+
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -147,11 +167,25 @@ export default function AdminScreen() {
     }
   }, []);
 
+  const loadFlags = useCallback(async () => {
+    setLoadingFlags(true);
+
+    try {
+      const next = await adminListFeatureFlags();
+      setFeatureFlags(next);
+    } catch (caught) {
+      setError(reportError(caught));
+    } finally {
+      setLoadingFlags(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAdmin) {
       void loadCouples();
+      void loadFlags();
     }
-  }, [isAdmin, loadCouples]);
+  }, [isAdmin, loadCouples, loadFlags]);
 
   useEffect(() => {
     if (isAdmin && section === 'errors') {
@@ -159,10 +193,31 @@ export default function AdminScreen() {
     }
   }, [isAdmin, section, loadErrors]);
 
+  const enabledFlagKeys = useMemo(
+    () => new Set(featureFlags.filter((flag) => flag.enabled).map((flag) => flag.key)),
+    [featureFlags],
+  );
+
+  const isLibraryTaskAvailable = useCallback(
+    (task: AdminLibraryTask) => {
+      if (task.explicit && !enabledFlagKeys.has('content_explicit')) {
+        return false;
+      }
+
+      return (task.flags ?? []).every((flag) => enabledFlagKeys.has(`content_${flag}`));
+    },
+    [enabledFlagKeys],
+  );
+
+  const availableLibrary = useMemo(
+    () => library.filter((task) => isLibraryTaskAvailable(task)),
+    [isLibraryTaskAvailable, library],
+  );
+
   const filteredLibrary = useMemo(() => {
     const query = pickerSearch.trim().toLowerCase();
 
-    return library.filter((task) => {
+    return availableLibrary.filter((task) => {
       if (pickerTier !== 'all' && task.intensity !== pickerTier) {
         return false;
       }
@@ -177,7 +232,7 @@ export default function AdminScreen() {
         task.act_tags.some((tag) => tag.includes(query))
       );
     });
-  }, [library, pickerTier, pickerSearch]);
+  }, [availableLibrary, pickerTier, pickerSearch]);
 
   const filteredErrors = useMemo(() => {
     const query = errorSearch.trim().toLowerCase();
@@ -321,6 +376,34 @@ export default function AdminScreen() {
       setNotice(`Streak set to ${result.streakCount}.`);
       setScoreNote('');
       await reloadCurrentCouple();
+    } catch (caught) {
+      setError(reportError(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleToggleFlag = async (key: string, enabled: boolean) => {
+    if (busy) {
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setBusy(`flag:${key}`);
+
+    try {
+      const result = await adminSetFeatureFlag(key, enabled);
+      setNotice(
+        `${flagShortLabels[key] ?? key} ${enabled ? 'enabled' : 'disabled'}${
+          result.invalidated > 0 ? ` — ${result.invalidated} pending task(s) invalidated.` : '.'
+        }`,
+      );
+      await loadFlags();
+
+      if (detail) {
+        await loadDetail(detail.id);
+      }
     } catch (caught) {
       setError(reportError(caught));
     } finally {
@@ -547,8 +630,26 @@ export default function AdminScreen() {
                             <Text style={styles.taskText}>{task.text}</Text>
                             <Text style={styles.metaText}>
                               {task.status} · {task.primaryActTag}
+                              {task.archetype ? ` · ${task.archetype}` : ''}
+                              {task.setting && task.setting !== 'private'
+                                ? ` · ${task.setting}`
+                                : ''}
                               {task.adminOverride ? ' · admin override' : ''}
                             </Text>
+                            {task.explicit || task.flags?.length ? (
+                              <View style={styles.chipWrap}>
+                                {task.explicit ? (
+                                  <Badge label="Explicit" background={colors.canvas.lilac} />
+                                ) : null}
+                                {(task.flags ?? []).map((flag) => (
+                                  <Badge
+                                    key={flag}
+                                    label={flagBadgeLabels[flag] ?? flag}
+                                    background={colors.canvas.sun}
+                                  />
+                                ))}
+                              </View>
+                            ) : null}
                           </View>
                         ))
                       )}
@@ -582,18 +683,46 @@ export default function AdminScreen() {
                             ))}
                           </View>
                           <Text style={styles.metaText}>
-                            {filteredLibrary.length} idea
-                            {filteredLibrary.length === 1 ? '' : 's'} available
+                            {filteredLibrary.length} of {availableLibrary.length} enabled idea
+                            {availableLibrary.length === 1 ? '' : 's'} shown
+                            {library.length > availableLibrary.length
+                              ? ` · ${library.length - availableLibrary.length} hidden by feature flags`
+                              : ''}
                           </Text>
                           {filteredLibrary.map((task) => (
                             <View key={task.id} style={styles.pickerRow}>
                               <View style={styles.pickerInfo}>
-                                <Badge
-                                  label={intensityLabel(task.intensity)}
-                                  background={intensityBackground(task.intensity)}
-                                />
+                                <View style={styles.chipWrap}>
+                                  <Badge
+                                    label={intensityLabel(task.intensity)}
+                                    background={intensityBackground(task.intensity)}
+                                  />
+                                  {task.explicit ? (
+                                    <Badge label="Explicit" background={colors.canvas.lilac} />
+                                  ) : null}
+                                  {(task.flags ?? []).map((flag) => (
+                                    <Badge
+                                      key={flag}
+                                      label={flagBadgeLabels[flag] ?? flag}
+                                      background={colors.canvas.sun}
+                                    />
+                                  ))}
+                                  {task.setting && task.setting !== 'private' ? (
+                                    <Badge
+                                      label={
+                                        task.setting === 'public-safe'
+                                          ? 'Out & about'
+                                          : 'Semi-private'
+                                      }
+                                      background={colors.canvas.sky}
+                                    />
+                                  ) : null}
+                                </View>
                                 <Text style={styles.taskText}>{task.text}</Text>
-                                <Text style={styles.metaText}>{task.act_tags.join(', ')}</Text>
+                                <Text style={styles.metaText}>
+                                  {task.act_tags.join(', ')}
+                                  {task.archetype ? ` · ${task.archetype}` : ''}
+                                </Text>
                               </View>
                               <Button
                                 label="Assign"
@@ -790,6 +919,62 @@ export default function AdminScreen() {
         </View>
       ) : null}
 
+      {section === 'flags' ? (
+        <View style={styles.stack}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Feature flags</Text>
+            <Button
+              label="Refresh"
+              onPress={() => void loadFlags()}
+              loading={loadingFlags}
+              small
+              tone="secondary"
+            />
+          </View>
+
+          <Banner
+            message="Feature flags are off by default. Explicit prompts are only generated or assignable when the master switch and the specific category flag are both enabled. Disabling a flag invalidates pending tasks that rely on it."
+            tone="warning"
+          />
+
+          {featureFlags.map((flag) => {
+            const isExplicitCategory = flag.key !== 'content_explicit';
+            const masterOn = enabledFlagKeys.has('content_explicit');
+
+            return (
+              <Card key={flag.key}>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.cardTitle}>{flagShortLabels[flag.key] ?? flag.key}</Text>
+                  <Badge
+                    label={flag.enabled ? 'Enabled' : 'Disabled'}
+                    background={flag.enabled ? colors.canvas.mint : colors.cream}
+                  />
+                </View>
+                <Text style={styles.mutedText}>{flag.description}</Text>
+                <Text style={styles.metaText}>
+                  key: {flag.key} · updated {formatDateTime(flag.updated_at)}
+                </Text>
+                {isExplicitCategory && !masterOn && flag.enabled ? (
+                  <Text style={styles.metaText}>
+                    Master explicit flag is off, so this category is still inactive.
+                  </Text>
+                ) : null}
+                <View style={styles.flagAction}>
+                  <Button
+                    label={flag.enabled ? 'Disable' : 'Enable'}
+                    onPress={() => void handleToggleFlag(flag.key, !flag.enabled)}
+                    loading={busy === `flag:${flag.key}`}
+                    disabled={busy !== null}
+                    tone={flag.enabled ? 'coral' : 'mint'}
+                    small
+                  />
+                </View>
+              </Card>
+            );
+          })}
+        </View>
+      ) : null}
+
       <View style={styles.footerSpace} />
     </Screen>
   );
@@ -951,6 +1136,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 11,
     lineHeight: 16,
+  },
+  flagAction: {
+    marginTop: spacing.sm,
+    alignSelf: 'flex-start',
   },
   footerSpace: {
     height: spacing.xl,

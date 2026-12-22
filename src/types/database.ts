@@ -57,6 +57,11 @@ export interface TaskRow {
   resolved_by: string | null;
   confirmed_by: string | null;
   library_task_id: string | null;
+  archetype?: string | null;
+  setting?: 'private' | 'semi-private' | 'public-safe';
+  explicit?: boolean;
+  flags?: string[];
+  admin_override?: boolean;
 }
 
 export interface NoListEntryRow {

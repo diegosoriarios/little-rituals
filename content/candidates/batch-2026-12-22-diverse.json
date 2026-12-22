@@ -1,0 +1,489 @@
+[
+  {
+    "text": "Record a breathless nature-documentary narration of your kitchen and send it to your partner.",
+    "intensity": "funny",
+    "primaryActTag": "humor",
+    "actTags": [
+      "humor",
+      "words"
+    ],
+    "archetype": "async-message",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Text your partner a fake horoscope predicting one very specific, ridiculous thing that will happen to them today.",
+    "intensity": "funny",
+    "primaryActTag": "humor",
+    "actTags": [
+      "humor",
+      "words"
+    ],
+    "archetype": "async-message",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Strike up a completely serious conversation with your partner about which household object would win an Olympic sport.",
+    "intensity": "funny",
+    "primaryActTag": "words",
+    "actTags": [
+      "words",
+      "play",
+      "humor"
+    ],
+    "archetype": "conversation",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Set up a three-round paper football tournament on the kitchen table with a dramatic trophy.",
+    "intensity": "funny",
+    "primaryActTag": "play",
+    "actTags": [
+      "play",
+      "humor"
+    ],
+    "archetype": "game",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "At a café or park, invent a silly backstory for a nearby pigeon and narrate it to your partner in a whisper.",
+    "intensity": "funny",
+    "primaryActTag": "play",
+    "actTags": [
+      "play",
+      "humor",
+      "words"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Hold hands on your next walk and take turns naming one thing you love about the other's company.",
+    "intensity": "cute",
+    "primaryActTag": "romance",
+    "actTags": [
+      "romance",
+      "words",
+      "touch"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "While waiting in line together, make up a kind story about the person in front of you and compare guesses.",
+    "intensity": "cute",
+    "primaryActTag": "play",
+    "actTags": [
+      "play",
+      "words",
+      "humor"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Bring a small snack to share during a walk and surprise your partner with it at the halfway point.",
+    "intensity": "cute",
+    "primaryActTag": "quality_time",
+    "actTags": [
+      "quality_time",
+      "romance"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Choose a small, cheap treat at the corner shop for your partner without telling them why.",
+    "intensity": "cute",
+    "primaryActTag": "notes",
+    "actTags": [
+      "notes",
+      "romance"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Take a slow walk together after dark and share one thing you have been looking forward to this week.",
+    "intensity": "cute",
+    "primaryActTag": "quality_time",
+    "actTags": [
+      "quality_time",
+      "words",
+      "romance"
+    ],
+    "archetype": "out-and-about",
+    "setting": "semi-private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Take turns reading a page from a favorite book aloud to each other.",
+    "intensity": "cute",
+    "primaryActTag": "quality_time",
+    "actTags": [
+      "quality_time",
+      "words",
+      "romance"
+    ],
+    "archetype": "together-home",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Write a short thank-you note for something your partner did this week and tuck it in their coat pocket.",
+    "intensity": "cute",
+    "primaryActTag": "notes",
+    "actTags": [
+      "notes",
+      "words",
+      "romance"
+    ],
+    "archetype": "surprise",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Stand close in a quiet queue and quietly tell your partner one thing you are looking forward to doing together later.",
+    "intensity": "sexy",
+    "primaryActTag": "words",
+    "actTags": [
+      "words",
+      "romance",
+      "intimacy"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Hold the door for your partner, pull them close for a second, and whisper a compliment before walking in.",
+    "intensity": "sexy",
+    "primaryActTag": "romance",
+    "actTags": [
+      "romance",
+      "touch",
+      "words"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "At a quiet café table, play a game where you each admit one small crush on the other.",
+    "intensity": "sexy",
+    "primaryActTag": "play",
+    "actTags": [
+      "play",
+      "words",
+      "romance"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "While your partner is out with friends, send a teasing message saying you can't wait to see them at home.",
+    "intensity": "sexy",
+    "primaryActTag": "notes",
+    "actTags": [
+      "notes",
+      "words",
+      "romance"
+    ],
+    "archetype": "async-message",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "On a walk, challenge your partner to a game of first-to-catch-me-looking, and hold their gaze for three seconds when caught.",
+    "intensity": "sexy",
+    "primaryActTag": "play",
+    "actTags": [
+      "play",
+      "romance",
+      "touch"
+    ],
+    "archetype": "out-and-about",
+    "setting": "public-safe",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Find a quiet balcony or doorstep after dark and steal one unhurried kiss with no one around.",
+    "intensity": "sexy",
+    "primaryActTag": "kissing",
+    "actTags": [
+      "kissing",
+      "romance",
+      "touch"
+    ],
+    "archetype": "out-and-about",
+    "setting": "semi-private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Take a blanket to a quiet park after sunset and share a secret you have not told anyone else.",
+    "intensity": "sexy",
+    "primaryActTag": "words",
+    "actTags": [
+      "words",
+      "intimacy",
+      "quality_time"
+    ],
+    "archetype": "out-and-about",
+    "setting": "semi-private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Park somewhere quiet with a view, turn the music low, and spend ten minutes just talking about what you find attractive in each other.",
+    "intensity": "sexy",
+    "primaryActTag": "romance",
+    "actTags": [
+      "romance",
+      "words",
+      "quality_time"
+    ],
+    "archetype": "out-and-about",
+    "setting": "semi-private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Lead your partner through a playful two-step around the living room, keeping each other close.",
+    "intensity": "sexy",
+    "primaryActTag": "dance",
+    "actTags": [
+      "dance",
+      "touch",
+      "romance"
+    ],
+    "archetype": "together-home",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Play a game of truth or dare with the rule that every truth has to be a compliment.",
+    "intensity": "sexy",
+    "primaryActTag": "play",
+    "actTags": [
+      "play",
+      "words",
+      "romance"
+    ],
+    "archetype": "game",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Take turns slowly undressing each other, one item at a time, with the lights low.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "romance",
+      "touch"
+    ],
+    "archetype": "tease",
+    "setting": "private",
+    "explicit": true,
+    "flags": [
+      "nudity"
+    ]
+  },
+  {
+    "text": "Ask your partner to watch you shower from the doorway, with a clear check-in when either of you wants to stop.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "touch",
+      "words"
+    ],
+    "archetype": "tease",
+    "setting": "private",
+    "explicit": true,
+    "flags": [
+      "nudity"
+    ]
+  },
+  {
+    "text": "Give your partner a private striptease to one song while they watch from the bed.",
+    "intensity": "verySexy",
+    "primaryActTag": "dance",
+    "actTags": [
+      "dance",
+      "romance",
+      "intimacy"
+    ],
+    "archetype": "tease",
+    "setting": "private",
+    "explicit": true,
+    "flags": [
+      "nudity"
+    ]
+  },
+  {
+    "text": "Flash your partner from the next room while they are alone, then text them a playful come-find-me.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "play",
+      "notes"
+    ],
+    "archetype": "tease",
+    "setting": "private",
+    "explicit": true,
+    "flags": [
+      "flashing",
+      "nudity"
+    ]
+  },
+  {
+    "text": "After checking that you both want to record, make a private video of you slowly undressing for your partner to watch together later.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "words",
+      "touch"
+    ],
+    "archetype": "solo-prep",
+    "setting": "private",
+    "explicit": true,
+    "flags": [
+      "nudity",
+      "recording_photos"
+    ]
+  },
+  {
+    "text": "After getting a clear yes, let your partner take a private photo of you in their favorite lingerie, for their eyes only.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "romance",
+      "words"
+    ],
+    "archetype": "surprise",
+    "setting": "private",
+    "explicit": true,
+    "flags": [
+      "recording_photos"
+    ]
+  },
+  {
+    "text": "Take a private bath together and take turns naming your favorite part of each other's body.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "touch",
+      "words"
+    ],
+    "archetype": "sensory",
+    "setting": "private",
+    "explicit": true,
+    "flags": [
+      "nudity"
+    ]
+  },
+  {
+    "text": "Whisper exactly what you want to do to your partner tonight while they remain fully clothed, then let them decide.",
+    "intensity": "verySexy",
+    "primaryActTag": "words",
+    "actTags": [
+      "words",
+      "intimacy",
+      "romance"
+    ],
+    "archetype": "tease",
+    "setting": "private",
+    "explicit": true,
+    "flags": []
+  },
+  {
+    "text": "Blindfold your partner and use ice, a feather, or your fingertips to tease them, checking in as you go.",
+    "intensity": "verySexy",
+    "primaryActTag": "touch",
+    "actTags": [
+      "touch",
+      "intimacy",
+      "play"
+    ],
+    "archetype": "sensory",
+    "setting": "private",
+    "explicit": true,
+    "flags": []
+  },
+  {
+    "text": "Set a basket of toys on the bed and let your partner choose what happens next.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "touch",
+      "play"
+    ],
+    "archetype": "fantasy",
+    "setting": "private",
+    "explicit": true,
+    "flags": []
+  },
+  {
+    "text": "Create a private roleplay encounter with a secret signal, and stay in character until one of you breaks it.",
+    "intensity": "verySexy",
+    "primaryActTag": "intimacy",
+    "actTags": [
+      "intimacy",
+      "play",
+      "romance"
+    ],
+    "archetype": "roleplay",
+    "setting": "private",
+    "explicit": false,
+    "flags": []
+  },
+  {
+    "text": "Tell your partner one fantasy you want to act out tonight, then ask for their favorite, with a safe word if either wants to pause.",
+    "intensity": "verySexy",
+    "primaryActTag": "words",
+    "actTags": [
+      "words",
+      "intimacy",
+      "romance"
+    ],
+    "archetype": "fantasy",
+    "setting": "private",
+    "explicit": true,
+    "flags": []
+  }
+]

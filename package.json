@@ -39,6 +39,8 @@
     "smoke:live": "node scripts/smoke-live.mjs",
     "library:check": "node scripts/library-seed.mjs --check",
     "library:build": "node scripts/library-seed.mjs --build",
+    "library:audit": "node scripts/library-audit.mjs",
+    "library:import": "node scripts/library-import.mjs",
     "build:web": "expo export --platform web && node scripts/pwa-postbuild.mjs && node scripts/verify-web-build.mjs"
   },
   "private": true

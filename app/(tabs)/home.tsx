@@ -52,6 +52,7 @@ const taskStatusLabels: Record<TaskStatus, string> = {
 const invalidationLabels: Record<InvalidationReason, string> = {
   consent: 'Invalidated by consent',
   paused: 'Invalidated by pause',
+  featureFlag: 'Invalidated by content settings',
 };
 
 const outcomeMessages: Record<PeriodOutcome, string> = {
@@ -516,6 +517,19 @@ export default function HomeScreen() {
                   />
                 </View>
 
+                {activeTask.explicit || (activeTask.setting && activeTask.setting !== 'private') ? (
+                  <View style={styles.contentBadgeRow}>
+                    {activeTask.explicit ? (
+                      <Badge label="Explicit" background={colors.canvas.lilac} />
+                    ) : null}
+                    {activeTask.setting && activeTask.setting !== 'private' ? (
+                      <Badge
+                        label={activeTask.setting === 'public-safe' ? 'Out & about' : 'Semi-private'}
+                        background={colors.canvas.sky}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
                 <Text style={styles.resolvedDareText}>{activeTask.text}</Text>
 
                 {activeIsMine ? (
@@ -598,6 +612,20 @@ export default function HomeScreen() {
                   </View>
                   <Text style={styles.dareText}>{activeTask.text}</Text>
                 </View>
+
+                {activeTask.explicit || (activeTask.setting && activeTask.setting !== 'private') ? (
+                  <View style={styles.contentBadgeRow}>
+                    {activeTask.explicit ? (
+                      <Badge label="Explicit" background={colors.canvas.lilac} />
+                    ) : null}
+                    {activeTask.setting && activeTask.setting !== 'private' ? (
+                      <Badge
+                        label={activeTask.setting === 'public-safe' ? 'Out & about' : 'Semi-private'}
+                        background={colors.canvas.sky}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
 
                 <View style={styles.cardFooter}>
                   <Text
@@ -827,6 +855,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 14,
+  },
+  contentBadgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
   },
   dareRow: {
     alignItems: 'center',

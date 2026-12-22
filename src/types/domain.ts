@@ -16,7 +16,7 @@ export type TaskStatus =
   | 'rerolled'
   | 'invalidated'
   | 'expired';
-export type InvalidationReason = 'consent' | 'paused';
+export type InvalidationReason = 'consent' | 'paused' | 'featureFlag';
 export type NoListMode = 'never' | 'notLately';
 export type RatingValue = 'loved' | 'ok' | 'notForMe';
 export type SubscriptionStatus = 'active' | 'grace' | 'expired' | 'conflict';

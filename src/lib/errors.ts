@@ -49,6 +49,9 @@ const knownMessages: Record<string, string> = {
   invalid_delta: 'Enter a non-zero whole number for the points change.',
   invalid_streak: 'Enter a streak between 0 and 100000.',
   error_log_rate_limited: 'Too many errors were reported just now.',
+  feature_flag_disabled: 'That content category is turned off in feature flags.',
+  feature_flag_not_found: 'That feature flag does not exist.',
+  invalid_flag_value: 'Choose whether the feature flag is on or off.',
 };
 
 import { logClientError } from './error-logging';

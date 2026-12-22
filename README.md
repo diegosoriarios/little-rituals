@@ -115,7 +115,22 @@ delete from public.admin_users
 where user_id = '<your-auth-user-id>';
 ```
 
-The `/admin` screen (linked from the Together tab for admins) lists couples, assigns library ideas to either partner (overrides consent limits), adjusts points/streak with an audit trail, and shows client error logs.
+The `/admin` screen (linked from the Together tab for admins) lists couples, assigns library ideas to either partner (overrides consent limits), adjusts points/streak with an audit trail, shows client error logs, and controls content feature flags.
+
+### Feature flags
+
+Explicit prompt categories are off by default and gated server-side:
+
+- `content_explicit` — master switch for any explicit content
+- `content_nudity`
+- `content_flashing`
+- `content_recording_photos`
+
+Toggle them from the admin **Flags** section. A prompt is only generated or
+assignable when the master switch and every flag it carries are enabled; turning
+a flag off invalidates pending tasks that rely on it. Flagged prompts are
+private-only, consent-forward, and never include bystanders or illegal public
+exposure.
 
 ## Live smoke test
 

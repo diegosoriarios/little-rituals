@@ -32,7 +32,7 @@ export interface TaskActionResult {
 }
 
 const taskColumns =
-  'id, couple_id, period_key, assignee_id, text, intensity, primary_act_tag, act_tags, status, invalidation_reason, created_at, resolved_at, resolved_by, confirmed_by, library_task_id';
+  'id, couple_id, period_key, assignee_id, text, intensity, primary_act_tag, act_tags, status, invalidation_reason, created_at, resolved_at, resolved_by, confirmed_by, library_task_id, archetype, setting, explicit, flags, admin_override';
 
 export async function ensureCurrentPeriod(coupleId: string): Promise<CurrentPeriod> {
   const { data, error } = await supabase.rpc('ensure_current_period', {
